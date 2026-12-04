@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SHOW DO AUDITÓRIO - TV & Palco (Raspberry Pi + Celular)</title>
+  <title>SHOW DO AUDITÓRIO - TV & Palco (Firebase + ESP32)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- PeerJS para sincronização WebRTC P2P sem servidor backend (ideal para GitHub Pages) -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Firebase Realtime Database (projeto golagolwl — mesmo do Gol a Gol) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
   <!-- QRCode.js para geração instantânea do QR Code de pareamento -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Fonte Google Fonts -->
@@ -75,75 +76,43 @@
   <!-- NOTIFICAÇÃO FLUTUANTE (Substitui alert/confirm) -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
-  <!-- MODAL GUIA RASPBERRY PI 3B (GPIO + PYTHON SCRIPT) -->
-  <div id="rpi-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+  <!-- MODAL GUIA ESP32 (BOTÕES FÍSICOS VIA WI-FI + FIREBASE) -->
+  <div id="esp32-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="tv-card rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative">
       <div class="flex items-center justify-between border-b border-purple-700/50 pb-4 mb-5">
         <div class="flex items-center gap-3">
-          <span class="text-3xl">🍓</span>
+          <span class="text-3xl">📶</span>
           <div>
-            <h2 class="text-xl sm:text-2xl font-black text-yellow-400">Integração Hardware Raspberry Pi 3B</h2>
-            <p class="text-xs sm:text-sm text-purple-200">Conecte botões físicos nos pinos GPIO ou use Serial USB</p>
+            <h2 class="text-xl sm:text-2xl font-black text-yellow-400">Botões Físicos com ESP32 (Wi-Fi + Firebase)</h2>
+            <p class="text-xs sm:text-sm text-purple-200">Sem fio e sem Raspberry Pi: a ESP32 manda o aperto direto para o site</p>
           </div>
         </div>
-        <button onclick="toggleRpiModal(false)" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2 rounded-xl text-sm">✕ Fechar</button>
+        <button onclick="toggleEspModal(false)" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2 rounded-xl text-sm">✕ Fechar</button>
       </div>
 
       <div class="space-y-4 text-sm text-gray-200">
         <div class="bg-purple-950/70 border border-purple-600/40 rounded-2xl p-4">
-          <h3 class="font-bold text-yellow-300 text-base mb-2">1. Ligação Elétrica dos Botões na Raspberry Pi 3B</h3>
+          <h3 class="font-bold text-yellow-300 text-base mb-2">1. Ligação dos botões na ESP32</h3>
           <ul class="list-disc list-inside space-y-1 text-purple-100">
-            <li><strong>Botão Jogador 1 (Vermelho):</strong> Ligue um fio no <strong>GPIO 17 (Pino físico 11)</strong> e o outro fio no <strong>GND (Pino físico 9)</strong>.</li>
-            <li><strong>Botão Jogador 2 (Azul):</strong> Ligue um fio no <strong>GPIO 27 (Pino físico 13)</strong> e o outro fio no <strong>GND (Pino físico 14)</strong>.</li>
-            <li><em>Não precisa de resistor externo!</em> O script abaixo ativa o <code>pull_up=True</code> interno da Raspberry Pi.</li>
+            <li><strong>Botão Jogador 1 (Vermelho):</strong> um fio no <strong>GPIO 14</strong> e o outro no <strong>GND</strong>.</li>
+            <li><strong>Botão Jogador 2 (Azul):</strong> um fio no <strong>GPIO 27</strong> e o outro no <strong>GND</strong>.</li>
+            <li><em>Não precisa de resistor externo!</em> O código ativa o <code>pull-up</code> interno da ESP32.</li>
           </ul>
         </div>
 
         <div class="bg-purple-950/70 border border-purple-600/40 rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-2">
-            <h3 class="font-bold text-yellow-300 text-base">2. Script Python para a Raspberry Pi (botoes_auditorio.py)</h3>
-            <button onclick="copyRpiScript()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold px-3 py-1.5 rounded-lg text-xs transition">📋 Copiar Script Python</button>
-          </div>
-          <p class="text-xs text-purple-200 mb-2">Este script transforma o aperto nos pinos GPIO 17 e GPIO 27 nas teclas <strong>[1]</strong> e <strong>[2]</strong> instantaneamente no navegador Chromium em tela cheia:</p>
-          <pre id="rpi-python-code" class="bg-black/90 text-green-400 p-4 rounded-xl text-xs overflow-x-auto border border-gray-800 leading-relaxed font-mono">#!/usr/bin/env python3
-# Instale as bibliotecas na Raspberry Pi 3B:
-# sudo apt update && sudo apt install -y python3-gpiozero python3-pynput
-from gpiozero import Button
-from pynput.keyboard import Controller
-from signal import pause
-import time
-
-keyboard = Controller()
-
-# GPIO 17 (Pino 11) = Jogador 1 | GPIO 27 (Pino 13) = Jogador 2
-btn_jogador_1 = Button(17, pull_up=True, bounce_time=0.05)
-btn_jogador_2 = Button(27, pull_up=True, bounce_time=0.05)
-
-def acionar_j1():
-    print("JOGADOR 1 APERTOU!")
-    keyboard.press('1')
-    time.sleep(0.05)
-    keyboard.release('1')
-
-def acionar_j2():
-    print("JOGADOR 2 APERTOU!")
-    keyboard.press('2')
-    time.sleep(0.05)
-    keyboard.release('2')
-
-btn_jogador_1.when_pressed = acionar_j1
-btn_jogador_2.when_pressed = acionar_j2
-
-print("=== BOTOES DO AUDITORIO ATIVOS (GPIO 17 e GPIO 27) ===")
-pause()</pre>
+          <h3 class="font-bold text-yellow-300 text-base mb-2">2. Código da ESP32</h3>
+          <p class="text-purple-100">O sketch Arduino está no repositório, em <code>esp32/gameshow-buzzer.ino</code>. Abra no Arduino IDE, instale a placa ESP32 e a biblioteca WiFiManager, e grave na placa.</p>
         </div>
 
-        <div class="bg-blue-950/60 border border-blue-500/40 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <h3 class="font-bold text-blue-300">3. Alternativa: Arduino / ESP32 via Cabo USB (Web Serial API)</h3>
-            <p class="text-xs text-blue-100">Se usar um Arduino/ESP32 enviando <code>"P1"</code> ou <code>"P2"</code> pela serial (115200 baud), conecte direto pelo navegador:</p>
-          </div>
-          <button onclick="connectWebSerial()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs whitespace-nowrap shadow-lg">🔌 Conectar Porta Serial USB</button>
+        <div class="bg-blue-950/60 border border-blue-500/40 rounded-2xl p-4">
+          <h3 class="font-bold text-blue-300 mb-2">3. Configurar o Wi-Fi (primeira vez)</h3>
+          <p class="text-blue-100">Na primeira vez a ESP32 cria a rede <strong>GameShow-ESP32</strong> (sem senha). Conecte o celular nela, escolha a sua rede Wi-Fi e digite a senha no portal que abrir. Depois disso ela conecta sozinha toda vez que ligar — e cada aperto de botão chega na TV na hora, pelo Firebase.</p>
+        </div>
+
+        <div class="bg-emerald-950/60 border border-emerald-500/40 rounded-2xl p-4">
+          <h3 class="font-bold text-emerald-300 mb-2">4. Como funciona</h3>
+          <p class="text-emerald-100">Botão apertado → a ESP32 envia para o banco Firebase (<code>/gameshow/buzzer</code>) → a TV escuta em tempo real e dispara o buzzer do jogador. Sem delay perceptível na mesma rede Wi-Fi.</p>
         </div>
       </div>
     </div>
@@ -155,14 +124,14 @@ pause()</pre>
   <div id="role-selection-screen" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-8">
     <div class="max-w-4xl w-full text-center space-y-6">
       <div class="inline-flex items-center gap-2 bg-yellow-500/20 border border-yellow-400/50 text-yellow-300 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wider uppercase">
-        <span>📺 Edição Raspberry Pi 3B + Celular</span>
+        <span>📺 Edição Firebase + ESP32</span>
       </div>
 
       <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 drop-shadow-[0_5px_25px_rgba(234,179,8,0.4)]">
         SHOW DO AUDITÓRIO
       </h1>
       <p class="text-purple-200 text-sm sm:text-lg max-w-2xl mx-auto">
-        Quiz Interativo &amp; Qual é a Música com distorção ao vivo. Conecte a TV/Raspberry Pi ao celular do apresentador via QR Code P2P!
+        Quiz Interativo &amp; Qual é a Música com distorção ao vivo. Conecte a TV ao celular do apresentador pelo Firebase e use os botões físicos da ESP32 por Wi-Fi!
       </p>
 
       <!-- Cartões de Escolha de Modo -->
@@ -175,7 +144,7 @@ pause()</pre>
             </div>
             <h2 class="text-2xl font-black text-white mb-2">1. Tela do Palco / TV</h2>
             <p class="text-sm text-purple-200 leading-relaxed mb-4">
-              Abra este modo na <strong>Raspberry Pi 3B</strong> ou computador ligado na TV. Gera um <strong>QR Code</strong> para o celular do apresentador sincronizar e recebe os botões físicos GPIO.
+              Abra este modo no computador ligado na TV. Gera um <strong>QR Code</strong> para o celular do apresentador sincronizar pelo Firebase e recebe os botões físicos da ESP32 por Wi-Fi.
             </p>
           </div>
           <button onclick="startAsHost()" class="w-full gold-gradient text-black font-black py-4 px-6 rounded-2xl text-base sm:text-lg shadow-xl hover:brightness-110 active:scale-95 transition">
@@ -191,10 +160,10 @@ pause()</pre>
             </div>
             <h2 class="text-2xl font-black text-white mb-2">2. Celular do Apresentador</h2>
             <p class="text-sm text-purple-200 leading-relaxed mb-4">
-              Escaneie o QR Code na tela da TV ou digite o código da sala abaixo para controlar perguntas, ver respostas certas, distorcer músicas e validar pontos.
+              Escaneie o QR Code na tela da TV para controlar perguntas, ver respostas certas, distorcer músicas e validar pontos. Não precisa de código: a sala é única no Firebase.
             </p>
             <div class="flex gap-2 mb-4">
-              <input id="manual-room-code" type="text" placeholder="Código da Sala (ex: PALCO-1234)" class="flex-1 bg-black/50 border border-purple-500/50 rounded-xl px-4 py-3 text-white font-bold uppercase text-sm focus:outline-none focus:border-yellow-400" />
+              <input id="manual-room-code" type="text" placeholder="Sala única Firebase — sem código" class="flex-1 bg-black/50 border border-purple-500/50 rounded-xl px-4 py-3 text-white font-bold uppercase text-sm focus:outline-none focus:border-yellow-400" />
             </div>
           </div>
           <button onclick="startAsPresenterManual()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black py-4 px-6 rounded-2xl text-base sm:text-lg shadow-xl active:scale-95 transition">
@@ -208,8 +177,8 @@ pause()</pre>
         <button onclick="startAsHybrid()" class="bg-purple-900/70 hover:bg-purple-800 border border-purple-500/50 text-purple-100 font-bold px-5 py-3 rounded-2xl text-xs sm:text-sm transition">
           ⚡ Modo Tela Única (Testar TV + Apresentador juntos)
         </button>
-        <button onclick="toggleRpiModal(true)" class="bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-500/50 text-emerald-200 font-bold px-5 py-3 rounded-2xl text-xs sm:text-sm transition">
-          🍓 Configurar Botões Raspberry Pi 3B (GPIO)
+        <button onclick="toggleEspModal(true)" class="bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-500/50 text-emerald-200 font-bold px-5 py-3 rounded-2xl text-xs sm:text-sm transition">
+          📶 Configurar Botões ESP32 (Wi-Fi)
         </button>
       </div>
     </div>
@@ -234,7 +203,7 @@ pause()</pre>
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         <div id="gpio-indicator" class="hidden sm:flex items-center gap-1.5 bg-emerald-950/80 border border-emerald-500/40 px-3 py-1 rounded-full text-xs text-emerald-300 font-bold" title="Teclas 1/A para Jogador 1 e 2/L para Jogador 2">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-          <span>GPIO / Teclado Ativo [1] e [2]</span>
+          <span>ESP32 Wi-Fi • Teclado [1] e [2]</span>
         </div>
 
         <div id="connection-status-pill" class="flex items-center gap-2 bg-gray-900 border border-yellow-500/40 px-3 py-1 rounded-full text-xs font-bold">
@@ -246,8 +215,8 @@ pause()</pre>
           📱 QR Code
         </button>
 
-        <button onclick="toggleRpiModal(true)" class="bg-purple-800 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">
-          🍓 GPIO
+        <button onclick="toggleEspModal(true)" class="bg-purple-800 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">
+          📶 ESP32
         </button>
 
         <button onclick="unlockAudioContext(); playSound('applause')" class="bg-pink-700 hover:bg-pink-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition" title="Ativar Áudio">
@@ -459,7 +428,7 @@ pause()</pre>
         <!-- RODAPÉ DE CONTROLE RÁPIDO DE BOTÕES NA TELA DA TV (TOUCH / TESTE) -->
         <div class="border-t border-purple-700/40 pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div class="text-xs text-purple-300 font-semibold">
-            💡 Pressione os botões físicos na Raspberry Pi ou toque nos botões abaixo:
+            💡 Pressione os botões físicos da ESP32 ou toque nos botões abaixo:
           </div>
           <div class="flex gap-3 w-full sm:w-auto">
             <button onclick="triggerBuzzer(1)" class="flex-1 sm:flex-initial bg-red-600 hover:bg-red-500 active:scale-95 text-white font-black px-5 py-3 rounded-2xl text-sm shadow-lg border-b-4 border-red-800 transition">
@@ -836,7 +805,7 @@ Oxigênio (R)
 Prata`;
 
     let appState = {
-      role: 'hybrid', // 'host' (TV/Raspberry Pi), 'presenter' (Celular), 'hybrid' (Ambos)
+      role: 'hybrid', // 'host' (TV/palco), 'presenter' (Celular), 'hybrid' (Ambos)
       roomId: '',
       mode: 'lobby', // 'lobby', 'quiz', 'music', 'victory'
       players: {
@@ -866,10 +835,87 @@ Prata`;
     let timerInterval = null;
     let stutterInterval = null;
 
-    // PeerJS (WebRTC P2P)
-    let peer = null;
-    let hostConnections = []; // Usado pelo Host para enviar estado aos celulares
-    let presenterConn = null; // Usado pelo Celular para falar com o Host
+    // =========================================================================
+    // FIREBASE — Realtime Database (projeto golagolwl, mesmo do Gol a Gol)
+    // Sala única: /gameshow
+    //   /gameshow/estado  -> estado completo do jogo (escrito pelo palco/TV)
+    //   /gameshow/comando -> comandos do apresentador (palco executa)
+    //   /gameshow/buzzer  -> último botão apertado (site ou ESP32)
+    //   /gameshow/som     -> som tocado no palco (o celular do apresentador toca junto)
+    // =========================================================================
+    const FIREBASE_CONFIG = { apiKey: "AIzaSyBgg_bW_Q6Zq2sK_-iWS4LNRqhFEPX-KHQ", authDomain: "golagolwl.firebaseapp.com", databaseURL: "https://golagolwl-default-rtdb.firebaseio.com", projectId: "golagolwl", storageBucket: "golagolwl.firebasestorage.app", messagingSenderId: "451164616996", appId: "1:451164616996:web:8c1b6bd3edfbe03f885bb1" };
+    const GS_PATH = 'gameshow';
+    let FB = { db: null, connected: false, ready: false };
+    let fbStateLoaded = false;
+    let lastBuzzAt = 0;
+    let lastCmdSeq = '';
+    let lastSomSeq = '';
+
+    function initFirebase() {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.initializeApp) throw new Error('SDK do Firebase não carregou');
+        if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(FIREBASE_CONFIG);
+        FB.db = firebase.database();
+        FB.ready = true;
+
+        FB.db.ref('.info/connected').on('value', (snap) => {
+          FB.connected = snap.val() === true;
+          updateConnectionPill(FB.connected ? 'green' : 'red',
+            FB.connected ? 'Firebase Online • Sala GAMESHOW' : 'Sem conexão com o Firebase');
+        });
+
+        // Estado do jogo: o apresentador aplica ao vivo; o palco aplica só na
+        // primeira carga (para retomar o jogo se a TV recarregar no meio).
+        FB.db.ref(GS_PATH + '/estado').on('value', (snap) => {
+          const st = snap.val();
+          if (!st) return;
+          if (appState.role === 'presenter' || !fbStateLoaded) applyRemoteState(st);
+          fbStateLoaded = true;
+        });
+
+        // Comandos do apresentador: só o palco executa.
+        FB.db.ref(GS_PATH + '/comando').on('value', (snap) => {
+          const cmd = snap.val();
+          if (!cmd || !cmd.type) return;
+          if (appState.role === 'presenter') return;
+          if (cmd.seq && cmd.seq === lastCmdSeq) return;
+          lastCmdSeq = cmd.seq || '';
+          handlePresenterCommandOnHost(cmd);
+        });
+
+        // Buzzer: site, celular do apresentador ou ESP32. Só o palco decide.
+        FB.db.ref(GS_PATH + '/buzzer').on('value', (snap) => {
+          const b = snap.val();
+          if (!b || !b.jogador) return;
+          if (appState.role === 'presenter') return;
+          const at = b.apertadoEm || 0;
+          if (at && at <= lastBuzzAt) return; // ignora repetição do mesmo aperto
+          lastBuzzAt = at || Date.now();
+          triggerBuzzer(b.jogador);
+        });
+
+        // Som do palco: o celular do apresentador toca junto.
+        FB.db.ref(GS_PATH + '/som').on('value', (snap) => {
+          const s2 = snap.val();
+          if (!s2 || !s2.som) return;
+          if (appState.role !== 'presenter') return;
+          if (s2.seq && s2.seq === lastSomSeq) return;
+          lastSomSeq = s2.seq || '';
+          playSound(s2.som);
+        });
+      } catch (e) {
+        console.error('Firebase não iniciou:', e);
+        updateConnectionPill('red', 'Firebase indisponível — modo local');
+      }
+    }
+
+    function applyRemoteState(st) {
+      const role = appState.role;
+      appState = Object.assign({}, appState, st, { role });
+      if (!appState.players) appState.players = { 1: { name: 'Jogador 1', avatar: '🦁', score: 0 }, 2: { name: 'Jogador 2', avatar: '🦈', score: 0 } };
+      if (!Array.isArray(appState.questions)) appState.questions = [];
+      renderAllUI();
+    }
 
     // YouTube IFrame API
     let ytPlayer = null;
@@ -893,13 +939,12 @@ Prata`;
     window.addEventListener('DOMContentLoaded', () => {
       loadSavedData();
       setupKeyboardAndGpioListeners();
+      initFirebase();
 
-      // Verifica se o celular abriu via QR Code (?host=PALCO-XXXX)
+      // Verifica se o celular abriu via QR Code (?papel=apresentador ou ?host=...)
       const urlParams = new URLSearchParams(window.location.search);
-      const hostParam = urlParams.get('host');
-      if (hostParam) {
-        document.getElementById('manual-room-code').value = hostParam.toUpperCase();
-        startAsPresenter(hostParam.toUpperCase());
+      if (urlParams.get('papel') === 'apresentador' || urlParams.get('host')) {
+        startAsPresenter('GAMESHOW');
       }
     });
 
@@ -1009,43 +1054,36 @@ Prata`;
     // 4. ESCOLHA DE PAPEL & SINCRONIZAÇÃO WEBRTC P2P (PEERJS + QR CODE)
     // =========================================================================
     function generateRoomCode() {
-      const num = Math.floor(1000 + Math.random() * 9000);
-      return `PALCO-${num}`;
+      return 'GAMESHOW'; // sala única no Firebase — sem código
     }
 
     function startAsHost() {
       unlockAudioContext();
       appState.role = 'host';
-      appState.roomId = generateRoomCode();
+      appState.roomId = 'GAMESHOW';
       enterMainApp();
-      initPeerHost(appState.roomId);
       generateRoomQrCodes(appState.roomId);
+      broadcastState();
     }
 
     function startAsPresenterManual() {
-      const code = document.getElementById('manual-room-code').value.trim().toUpperCase();
-      if (!code) {
-        showToast('Digite o código exibido na tela da TV (ex: PALCO-1234)', 'error');
-        return;
-      }
-      startAsPresenter(code);
+      startAsPresenter('GAMESHOW');
     }
 
     function startAsPresenter(targetRoomId) {
       unlockAudioContext();
       appState.role = 'presenter';
-      appState.roomId = targetRoomId;
+      appState.roomId = 'GAMESHOW';
       enterMainApp();
-      initPeerPresenter(targetRoomId);
     }
 
     function startAsHybrid() {
       unlockAudioContext();
       appState.role = 'hybrid';
-      appState.roomId = generateRoomCode();
+      appState.roomId = 'GAMESHOW';
       enterMainApp();
-      initPeerHost(appState.roomId);
       generateRoomQrCodes(appState.roomId);
+      broadcastState();
       showToast('Modo Tela Única ativado! Você também pode escanear o QR Code no celular.', 'info');
     }
 
@@ -1058,7 +1096,7 @@ Prata`;
       const presenterView = document.getElementById('presenter-control-view');
 
       if (appState.role === 'host') {
-        roleBadge.textContent = '🖥️ PALCO / TV (RASPBERRY PI)';
+        roleBadge.textContent = '🖥️ PALCO / TV (FIREBASE)';
         stageView.classList.remove('hidden');
         presenterView.classList.add('hidden');
       } else if (appState.role === 'presenter') {
@@ -1082,91 +1120,25 @@ Prata`;
       renderAllUI();
     }
 
-    function initPeerHost(roomId) {
-      updateConnectionPill('yellow', `Sala ${roomId} • Aguardando celular...`);
-      try {
-        peer = new Peer(roomId, { debug: 1 });
-        peer.on('open', (id) => {
-          updateConnectionPill('green', `TV Online • Sala: ${id}`);
-        });
-
-        peer.on('connection', (conn) => {
-          hostConnections.push(conn);
-          updateConnectionPill('green', `📱 Apresentador Conectado! (${hostConnections.length})`);
-          showToast('Celular do Apresentador conectado com sucesso!', 'success');
-          playSound('correct');
-          toggleQrOverlay(false);
-
-          conn.on('open', () => {
-            conn.send({ type: 'SYNC_STATE', state: appState });
-          });
-
-          conn.on('data', (data) => {
-            handlePresenterCommandOnHost(data);
-          });
-
-          conn.on('close', () => {
-            hostConnections = hostConnections.filter(c => c !== conn);
-            updateConnectionPill('yellow', `Sala ${roomId} • Celular desconectado`);
-          });
-        });
-
-        peer.on('error', (err) => {
-          console.warn('PeerJS Host notice:', err);
-          updateConnectionPill('yellow', `Modo Local / GPIO Ativo (${roomId})`);
-        });
-      } catch (e) {
-        updateConnectionPill('yellow', 'Modo Local Offline Ativo');
-      }
-    }
-
-    function initPeerPresenter(targetRoomId) {
-      updateConnectionPill('yellow', `Conectando à TV ${targetRoomId}...`);
-      try {
-        peer = new Peer({ debug: 1 });
-        peer.on('open', () => {
-          presenterConn = peer.connect(targetRoomId, { reliable: true });
-
-          presenterConn.on('open', () => {
-            updateConnectionPill('green', `✅ Conectado à TV (${targetRoomId})`);
-            showToast('Sincronizado com a Tela do Palco!', 'success');
-          });
-
-          presenterConn.on('data', (data) => {
-            if (data.type === 'SYNC_STATE') {
-              appState = { ...appState, ...data.state, role: 'presenter' };
-              renderAllUI();
-            } else if (data.type === 'PLAY_SOUND') {
-              playSound(data.sound);
-            }
-          });
-
-          presenterConn.on('close', () => {
-            updateConnectionPill('red', 'Conexão perdida com a TV');
-          });
-        });
-
-        peer.on('error', (err) => {
-          updateConnectionPill('red', 'Sala não encontrada. Verifique o código!');
-          showToast('Não foi possível conectar à TV. Verifique se a TV está aberta.', 'error');
-        });
-      } catch (e) {
-        updateConnectionPill('red', 'Erro WebRTC no navegador');
-      }
-    }
-
     function broadcastState() {
-      if (appState.role === 'presenter') return;
-      hostConnections.forEach(conn => {
-        if (conn && conn.open) {
-          conn.send({ type: 'SYNC_STATE', state: appState });
-        }
-      });
+      if (appState.role === 'presenter') return; // só o palco escreve o estado
+      if (FB.db) {
+        FB.db.ref(GS_PATH + '/estado').set(JSON.parse(JSON.stringify(appState)))
+          .catch((e) => console.warn('Falha ao gravar estado no Firebase:', e));
+      }
     }
 
     function sendActionToHost(actionObj) {
-      if (appState.role === 'presenter' && presenterConn && presenterConn.open) {
-        presenterConn.send(actionObj);
+      if (appState.role === 'presenter') {
+        if (FB.db) {
+          const cmd = Object.assign({}, actionObj, {
+            seq: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+            enviadoEm: Date.now()
+          });
+          FB.db.ref(GS_PATH + '/comando').set(cmd);
+        } else {
+          showToast('Sem conexão com o Firebase!', 'error');
+        }
       } else {
         handlePresenterCommandOnHost(actionObj);
       }
@@ -1184,10 +1156,10 @@ Prata`;
 
     function generateRoomQrCodes(roomId) {
       const baseUrl = window.location.href.split('?')[0];
-      const presenterUrl = `${baseUrl}?host=${encodeURIComponent(roomId)}`;
+      const presenterUrl = `${baseUrl}?papel=apresentador`;
 
-      document.getElementById('display-room-id').textContent = roomId;
-      document.getElementById('lobby-room-code').textContent = `Código: ${roomId}`;
+      document.getElementById('display-room-id').textContent = 'GAMESHOW';
+      document.getElementById('lobby-room-code').textContent = 'Sala: GAMESHOW • Firebase';
 
       const qrModalEl = document.getElementById('qrcode-container');
       const qrLobbyEl = document.getElementById('lobby-qrcode');
@@ -1225,7 +1197,7 @@ Prata`;
 
     function copyShareLink() {
       const baseUrl = window.location.href.split('?')[0];
-      const presenterUrl = `${baseUrl}?host=${encodeURIComponent(appState.roomId)}`;
+      const presenterUrl = `${baseUrl}?papel=apresentador`;
       const tempInput = document.createElement('input');
       tempInput.value = presenterUrl;
       document.body.appendChild(tempInput);
@@ -1347,46 +1319,8 @@ Prata`;
       });
     }
 
-    async function connectWebSerial() {
-      if (!('serial' in navigator)) {
-        showToast('Seu navegador não suporta Web Serial. Use o script Python GPIO na Raspberry Pi!', 'error');
-        return;
-      }
-      try {
-        const port = await navigator.serial.requestPort();
-        await port.open({ baudRate: 115200 });
-        showToast('Porta Serial conectada! Aguardando sinais P1 / P2...', 'success');
-        const textDecoder = new TextDecoderStream();
-        port.readable.pipeTo(textDecoder.writable);
-        const reader = textDecoder.readable.getReader();
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          if (value) {
-            const clean = value.trim().toUpperCase();
-            if (clean.includes('1') || clean.includes('P1')) triggerBuzzer(1);
-            if (clean.includes('2') || clean.includes('P2')) triggerBuzzer(2);
-          }
-        }
-      } catch (err) {
-        showToast('Conexão Serial cancelada ou indisponível.', 'info');
-      }
-    }
-
-    function toggleRpiModal(show) {
-      document.getElementById('rpi-modal').classList.toggle('hidden', !show);
-    }
-
-    function copyRpiScript() {
-      const code = document.getElementById('rpi-python-code').textContent;
-      const ta = document.createElement('textarea');
-      ta.value = code;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('Script Python GPIO copiado! Cole na Raspberry Pi 3B.', 'success');
+    function toggleEspModal(show) {
+      document.getElementById('esp32-modal').classList.toggle('hidden', !show);
     }
 
     // =========================================================================
@@ -1970,16 +1904,18 @@ Prata`;
       playSound(soundName);
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'PLAY_SOUND', sound: soundName });
-      } else {
-        hostConnections.forEach(c => {
-          if (c && c.open) c.send({ type: 'PLAY_SOUND', sound: soundName });
+      } else if (FB.db) {
+        FB.db.ref(GS_PATH + '/som').set({
+          som: soundName,
+          seq: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+          enviadoEm: Date.now()
         });
       }
     }
 
     function playSound(type) {
-      // No modo apresentador remoto conectado à TV, o som principal sai na caixa da TV
-      if (appState.role === 'presenter' && presenterConn && presenterConn.open && type !== 'applause') {
+      // No modo apresentador, o som principal sai na caixa da TV (palco)
+      if (appState.role === 'presenter' && type !== 'applause') {
         return;
       }
       unlockAudioContext();
