@@ -65,7 +65,7 @@
 // ---------------------------------------------------------------------------
 #define BTN_JOGADOR_1_PIN 14    // Botão Jogador 1 (vermelho)
 #define BTN_JOGADOR_2_PIN 27    // Botão Jogador 2 (azul)
-#define LED_PIN LED_BUILTIN     // LED embutido (GPIO 2 na maioria das placas)
+#define LED_PIN 2               // LED embutido (GPIO 2 na maioria das placas)
 #define BOOT_BUTTON_PIN 0       // Botão BOOT da placa (segurar 5 s apaga o Wi-Fi salvo)
 
 const char* FIREBASE_HOST = "golagolwl-default-rtdb.firebaseio.com";
