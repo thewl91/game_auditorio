@@ -873,6 +873,8 @@ Prata`;
     let lastBuzzAt = 0;
     let lastCmdSeq = '';
     let lastSomSeq = '';
+    let buzzerListenerPrimed = false; // primeira leitura do /buzzer só registra, não dispara
+    let comandoListenerPrimed = false; // primeira leitura do /comando só registra, não executa
 
     function initFirebase() {
       try {
@@ -901,6 +903,14 @@ Prata`;
           const cmd = snap.val();
           if (!cmd || !cmd.type) return;
           if (appState.role === 'presenter') return;
+          // Na primeira leitura, só registra o comando já salvo e NÃO executa:
+          // sem isso, o último comando (ex.: RESET_GAME) executava de novo
+          // toda vez que a TV abria.
+          if (!comandoListenerPrimed) {
+            comandoListenerPrimed = true;
+            if (cmd.seq) lastCmdSeq = cmd.seq;
+            return;
+          }
           if (cmd.seq && cmd.seq === lastCmdSeq) return;
           lastCmdSeq = cmd.seq || '';
           handlePresenterCommandOnHost(cmd);
@@ -912,6 +922,14 @@ Prata`;
           if (!b || !b.jogador) return;
           if (appState.role === 'presenter') return;
           const at = b.apertadoEm || 0;
+          // Na primeira leitura, só registra o aperto já salvo e NÃO dispara:
+          // sem isso, um aperto antigo guardado no banco disparava de novo
+          // toda vez que a TV abria (o aviso ficava repetindo sem ninguém apertar).
+          if (!buzzerListenerPrimed) {
+            buzzerListenerPrimed = true;
+            if (at) lastBuzzAt = at;
+            return;
+          }
           if (at && at <= lastBuzzAt) return; // ignora repetição do mesmo aperto
           lastBuzzAt = at || Date.now();
           triggerBuzzer(b.jogador);
