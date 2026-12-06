@@ -1515,6 +1515,7 @@ Prata`;
           appState.music.youtubeId = cmd.youtubeId;
           appState.music.title = cmd.title;
           appState.music.revealed = false;
+          appState.music.isDistorted = true; // música nova já começa distorcida
           appState.buzzedPlayer = null;
           appState.musicIndex = (appState.musicBank || []).findIndex((e) => e.youtubeId === cmd.youtubeId);
           loadVideoInYouTubePlayer(cmd.youtubeId);
@@ -1970,6 +1971,7 @@ Prata`;
         appState.music.youtubeId = videoId;
         appState.music.title = title;
         appState.music.revealed = false;
+        appState.music.isDistorted = true; // música nova já começa distorcida
         appState.buzzedPlayer = null;
         loadVideoInYouTubePlayer(videoId);
         broadcastState();
@@ -2036,6 +2038,7 @@ Prata`;
       appState.music.youtubeId = entry.youtubeId;
       appState.music.title = entry.title;
       appState.music.revealed = false;
+      appState.music.isDistorted = true; // próxima música já começa distorcida
       appState.buzzedPlayer = null;
       loadVideoInYouTubePlayer(entry.youtubeId);
       broadcastState();
@@ -2147,6 +2150,7 @@ Prata`;
       appState.music.sourceType = 'local';
       appState.music.title = file.name.replace(/\.[^/.]+$/, '');
       appState.music.revealed = false;
+      appState.music.isDistorted = true; // música nova já começa distorcida
       appState.buzzedPlayer = null;
       appState.music.status = 'paused'; // arquivo carregado, parado
       broadcastState();
@@ -2631,9 +2635,12 @@ Prata`;
       const low = appState.timeLeft <= 5 && appState.mode === 'quiz';
       // Aguardando: pergunta na tela mas o apresentador ainda não apertou "Iniciar Tempo"
       const waiting = appState.mode === 'quiz' && !appState.timerRunning && appState.timeLeft >= appState.timerDuration && appState.buzzedPlayer === null;
+      // Tempo esgotado: a contagem some da tela e só fica a mensagem APERTEM!
+      const ended = appState.mode === 'quiz' && appState.timeLeft <= 0 && !appState.timerRunning;
       const boxes = [timerBox, timerBoxQuiz].filter(Boolean);
       const vals = [timerVal, timerValQuiz].filter(Boolean);
       boxes.forEach((box) => {
+        box.classList.toggle('hidden', ended);
         box.classList.remove('border-yellow-400', 'border-red-500', 'border-purple-400', 'bg-red-950');
         if (low) box.classList.add('border-red-500', 'bg-red-950');
         else if (waiting) box.classList.add('border-purple-400');
