@@ -792,7 +792,7 @@
             </div>
 
             <!-- Botões de Transporte da Música -->
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
               <button onclick="startTimerRound()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
                 ⏱️ Iniciar Tempo
               </button>
@@ -807,6 +807,9 @@
               </button>
               <button onclick="revealMusicOnTv()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
                 🎉 Revelar Música na TV
+              </button>
+              <button onclick="finishGameShowVictory()" class="bg-purple-700 hover:bg-purple-600 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
+                🏆 Encerrar &amp; Pódio
               </button>
             </div>
           </div>
@@ -1749,6 +1752,13 @@ Prata`;
           if (appState.mode === 'quiz') finishGameShowVictory();
         }, 2500);
       }
+      /* Última música da lista julgada: o pódio aparece sozinho depois do
+         flash (3s, para dar tempo de ouvir a versão original revelada) */
+      if (appState.mode === 'music' && (appState.musicBank || []).length > 0 && appState.musicIndex >= appState.musicBank.length - 1) {
+        setTimeout(() => {
+          if (appState.mode === 'music') finishGameShowVictory();
+        }, 3000);
+      }
       broadcastState();
       renderAllUI();
     }
@@ -2145,7 +2155,8 @@ Prata`;
       }
       const next = appState.musicIndex < 0 ? 0 : appState.musicIndex + 1;
       if (next >= bank.length) {
-        showToast('Era a última música da lista!', 'info');
+        /* Era a última música da lista: acabou o show musical — anuncia o vencedor! */
+        finishGameShowVictory();
         return;
       }
       playMusicFromBank(next);
