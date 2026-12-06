@@ -1653,6 +1653,12 @@ Prata`;
       // Se alguém já apertou e está travado, ignora o outro botão!
       if (appState.buzzedPlayer !== null) return;
 
+      // Resposta já revelada: a pergunta acabou, ninguém mais aperta o botão nela!
+      if (appState.mode === 'quiz' && appState.questionRevealed) {
+        showToast('A resposta já foi revelada!', 'info');
+        return;
+      }
+
       // Se este jogador já errou e passou a vez para o outro, bloqueia ele nesta rodada
       if (appState.lockedOutPlayer === playerNum) {
         showToast(`${appState.players[playerNum].name} já tentou nesta rodada!`, 'info');
@@ -1720,6 +1726,13 @@ Prata`;
         showToast(`❌ ${appState.players[p].name} ERROU! (-50 pts)`, 'error');
         appState.buzzedPlayer = null;
         appState.lockedOutPlayer = null;
+        /* Na pergunta, ERROU também mostra a resposta certa (a opção certa
+           fica verde na TV) e encerra a pergunta: o timer para e ninguém
+           mais aperta o botão nela (senão o outro acertaria de graça). */
+        if (appState.mode === 'quiz') {
+          appState.questionRevealed = true;
+          stopTimer();
+        }
       }
 
       appState.turnViaPass = false;
@@ -1741,6 +1754,8 @@ Prata`;
         sendActionToHost({ type: 'PASS_TURN' });
         return;
       }
+      // Resposta já revelada: a pergunta acabou, não há mais vez para passar!
+      if (appState.mode === 'quiz' && appState.questionRevealed) return;
       // Quem está com a vez agora: quem apertou, quem errou por último, ou quem
       // apertou por último. Antes, se ninguém tinha apertado, o botão não fazia
       // nada em silêncio — por isso parecia que não funcionava.
