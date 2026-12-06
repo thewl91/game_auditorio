@@ -791,7 +791,10 @@
             </div>
 
             <!-- Botões de Transporte da Música -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <button onclick="startTimerRound()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
+                ⏱️ Iniciar Tempo
+              </button>
               <button onclick="playMusicRound()" class="bg-pink-600 hover:bg-pink-500 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
                 ▶️ Tocar Música
               </button>
@@ -1559,6 +1562,7 @@ Prata`;
           appState.music.revealed = false;
           appState.music.isDistorted = true; // música nova já começa distorcida
           appState.buzzedPlayer = null;
+          resetTimerForNewRound(); // o timer volta para o tempo cheio
           appState.musicIndex = (appState.musicBank || []).findIndex((e) => e.youtubeId === cmd.youtubeId);
           loadVideoInYouTubePlayer(cmd.youtubeId);
           broadcastState();
@@ -1706,12 +1710,10 @@ Prata`;
         if (appState.mode === 'quiz') {
           appState.questionRevealed = true;
           stopTimer();
-        } else if (appState.mode === 'music') {
-          // Revela a música e toca NORMAL para a plateia!
-          setMusicDistortedMode(false);
-          revealMusicOnTv();
-          playMusicRound();
         }
+        /* Na música, ACERTOU só dá o ponto: a revelação da música é um
+           passo separado — só quando o apresentador aperta
+           "Revelar Música na TV". (Antes, ACERTOU revelava sozinho.) */
       } else {
         appState.players[p].score = Math.max(0, appState.players[p].score - 50);
         playSound('wrong');
@@ -1846,6 +1848,14 @@ Prata`;
       }
     }
 
+    /* Música nova: o timer volta para o tempo cheio, parado, para o
+       apresentador iniciar quando quiser (vale para quiz e música). */
+    function resetTimerForNewRound() {
+      stopTimer();
+      appState.timeLeft = appState.timerDuration;
+      appState.timeupResolved = false;
+    }
+
     function toggleTimerPause() {
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'TOGGLE_TIMER_PAUSE' });
@@ -1866,7 +1876,7 @@ Prata`;
         sendActionToHost({ type: 'START_TIMER' });
         return;
       }
-      if (appState.mode !== 'quiz') return;
+      if (appState.mode !== 'quiz' && appState.mode !== 'music') return;
       if (appState.buzzedPlayer !== null) return; // alguém já apertou: não recomeça
       if (appState.timeLeft > 0 && !appState.timerRunning) {
         startTimer();
@@ -2022,6 +2032,7 @@ Prata`;
         appState.music.revealed = false;
         appState.music.isDistorted = true; // música nova já começa distorcida
         appState.buzzedPlayer = null;
+        resetTimerForNewRound(); // o timer volta para o tempo cheio
         loadVideoInYouTubePlayer(videoId);
         broadcastState();
         renderAllUI();
@@ -2089,6 +2100,7 @@ Prata`;
       appState.music.revealed = false;
       appState.music.isDistorted = true; // próxima música já começa distorcida
       appState.buzzedPlayer = null;
+      resetTimerForNewRound(); // o timer volta para o tempo cheio
       loadVideoInYouTubePlayer(entry.youtubeId);
       broadcastState();
       renderAllUI();
@@ -2201,6 +2213,7 @@ Prata`;
       appState.music.revealed = false;
       appState.music.isDistorted = true; // música nova já começa distorcida
       appState.buzzedPlayer = null;
+      resetTimerForNewRound(); // o timer volta para o tempo cheio
       appState.music.status = 'paused'; // arquivo carregado, parado
       broadcastState();
       renderAllUI();
@@ -2648,9 +2661,9 @@ Prata`;
       // 2. Timer
       renderTimerOnly();
 
-      // Aviso APERTEM! quando o tempo acaba (só na TV, só no quiz, só sem ninguém buzzado)
+      // Aviso APERTEM! quando o tempo acaba (só na TV, no quiz e na música, só sem ninguém buzzado)
       const timeupBanner = document.getElementById('stage-timeup-banner');
-      const showTimeup = appState.mode === 'quiz' && appState.timeLeft <= 0 && !appState.timerRunning && appState.buzzedPlayer === null && !appState.timeupResolved;
+      const showTimeup = (appState.mode === 'quiz' || appState.mode === 'music') && appState.timeLeft <= 0 && !appState.timerRunning && appState.buzzedPlayer === null && !appState.timeupResolved;
       if (timeupBanner) timeupBanner.classList.toggle('hidden', !showTimeup);
 
       // 3. Painéis do Palco TV
@@ -2705,11 +2718,12 @@ Prata`;
       if (!timerVal) return;
       timerVal.textContent = appState.timeLeft;
       if (timerValQuiz) timerValQuiz.textContent = appState.timeLeft;
-      const low = appState.timeLeft <= 5 && appState.mode === 'quiz';
-      // Aguardando: pergunta na tela mas o apresentador ainda não apertou "Iniciar Tempo"
-      const waiting = appState.mode === 'quiz' && !appState.timerRunning && appState.timeLeft >= appState.timerDuration && appState.buzzedPlayer === null;
+      const inTimedMode = appState.mode === 'quiz' || appState.mode === 'music';
+      const low = appState.timeLeft <= 5 && inTimedMode;
+      // Aguardando: pergunta/música na tela mas o apresentador ainda não apertou "Iniciar Tempo"
+      const waiting = inTimedMode && !appState.timerRunning && appState.timeLeft >= appState.timerDuration && appState.buzzedPlayer === null;
       // Tempo esgotado: a contagem some da tela e só fica a mensagem APERTEM!
-      const ended = appState.mode === 'quiz' && appState.timeLeft <= 0 && !appState.timerRunning;
+      const ended = inTimedMode && appState.timeLeft <= 0 && !appState.timerRunning;
       const boxes = [timerBox, timerBoxQuiz].filter(Boolean);
       const vals = [timerVal, timerValQuiz].filter(Boolean);
       boxes.forEach((box) => {
