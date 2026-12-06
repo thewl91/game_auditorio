@@ -270,15 +270,13 @@
         <div class="grid grid-cols-2 gap-3 sm:gap-5">
           <div id="test-card-1" class="rounded-3xl border-4 border-red-500 bg-red-950/60 p-4 sm:p-6 transition-all">
             <div class="text-6xl sm:text-8xl leading-none">🦁</div>
-            <div class="text-xl sm:text-3xl font-black text-white mt-2 uppercase">Jogador 1</div>
-            <div class="text-xs sm:text-sm font-bold text-red-300 mt-1">Botão vermelho • GPIO 14</div>
+            <div id="test-name-1" class="text-xl sm:text-3xl font-black text-white mt-2 uppercase">Jogador 1</div>
             <div id="test-count-1" class="text-3xl sm:text-5xl font-black text-yellow-300 tabular-nums mt-3">0</div>
             <div class="text-[11px] sm:text-xs font-bold text-red-200">apertos</div>
           </div>
           <div id="test-card-2" class="rounded-3xl border-4 border-blue-500 bg-blue-950/60 p-4 sm:p-6 transition-all">
             <div class="text-6xl sm:text-8xl leading-none">🦈</div>
-            <div class="text-xl sm:text-3xl font-black text-white mt-2 uppercase">Jogador 2</div>
-            <div class="text-xs sm:text-sm font-bold text-blue-300 mt-1">Botão azul • GPIO 27</div>
+            <div id="test-name-2" class="text-xl sm:text-3xl font-black text-white mt-2 uppercase">Jogador 2</div>
             <div id="test-count-2" class="text-3xl sm:text-5xl font-black text-yellow-300 tabular-nums mt-3">0</div>
             <div class="text-[11px] sm:text-xs font-bold text-blue-200">apertos</div>
           </div>
@@ -1335,6 +1333,7 @@ Prata`;
 
     function resetButtonTest() {
       buttonTestCounts = { 1: 0, 2: 0 };
+      refreshTestNames();
       const c1 = document.getElementById('test-count-1');
       const c2 = document.getElementById('test-count-2');
       if (c1) c1.textContent = '0';
@@ -1344,6 +1343,14 @@ Prata`;
       [1, 2].forEach((n) => {
         const card = document.getElementById('test-card-' + n);
         if (card) { card.style.boxShadow = ''; card.style.transform = ''; }
+      });
+    }
+
+    // Nome do jogador no cartão do teste (ou o nome da pessoa, quando cadastrado)
+    function refreshTestNames() {
+      [1, 2].forEach((n) => {
+        const el = document.getElementById('test-name-' + n);
+        if (el && appState.players[n]) el.textContent = appState.players[n].name;
       });
     }
 
@@ -2306,6 +2313,9 @@ Prata`;
 
       // 4. Cola Secreta do Apresentador (sempre atualizada no celular)
       renderPresenterQuizPreview();
+
+      // 5. Nomes no teste de botões (acompanham o cadastro dos jogadores)
+      refreshTestNames();
     }
 
     function renderTimerOnly() {
