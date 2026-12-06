@@ -940,6 +940,7 @@ Prata`;
       timerDuration: 20,
       timeLeft: 20,
       timerRunning: false,
+      timeupResolved: false, // true quando a pergunta já foi julgada/revelada — o APERTEM não volta
       music: {
         sourceType: 'youtube', // 'youtube' | 'local'
         youtubeId: 'fJ9rUzIMcZQ',
@@ -1639,6 +1640,8 @@ Prata`;
       if (appState.mode === 'quiz' && appState.timeLeft > 0) {
         startTimer();
       }
+      // Reabriu o botão: um novo aperto é esperado, o APERTEM pode voltar
+      appState.timeupResolved = false;
       broadcastState();
       renderAllUI();
     }
@@ -1677,6 +1680,7 @@ Prata`;
       }
 
       appState.turnViaPass = false;
+      appState.timeupResolved = true; // pergunta julgada: o APERTEM não volta
       broadcastState();
       renderAllUI();
     }
@@ -1723,6 +1727,7 @@ Prata`;
       appState.turnViaPass = false;
       appState.questionRevealed = false;
       appState.timeLeft = appState.timerDuration;
+      appState.timeupResolved = false; // pergunta nova: o APERTEM pode aparecer de novo
       stopTimer(); // o tempo só começa quando o apresentador apertar "Iniciar Tempo"
       broadcastState();
       renderAllUI();
@@ -1734,6 +1739,7 @@ Prata`;
         return;
       }
       appState.questionRevealed = true;
+      appState.timeupResolved = true; // resposta revelada: o APERTEM não volta
       stopTimer();
       playSound('correct');
       broadcastState();
@@ -2577,7 +2583,7 @@ Prata`;
 
       // Aviso APERTEM! quando o tempo acaba (só na TV, só no quiz, só sem ninguém buzzado)
       const timeupBanner = document.getElementById('stage-timeup-banner');
-      const showTimeup = appState.mode === 'quiz' && appState.timeLeft <= 0 && !appState.timerRunning && appState.buzzedPlayer === null;
+      const showTimeup = appState.mode === 'quiz' && appState.timeLeft <= 0 && !appState.timerRunning && appState.buzzedPlayer === null && !appState.timeupResolved;
       if (timeupBanner) timeupBanner.classList.toggle('hidden', !showTimeup);
 
       // 3. Painéis do Palco TV
