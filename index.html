@@ -412,7 +412,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="Show do Auditório"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v06/12 10:30</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v06/12 20:35</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -658,6 +658,16 @@
             </div>
           </div>
 
+          <!-- Sorteio da rodada: quantas perguntas entram na partida -->
+          <div class="flex flex-wrap items-center gap-2 bg-purple-950/60 border border-purple-700/40 rounded-2xl p-3">
+            <span class="text-xs font-bold text-purple-200">🎲 Perguntas por rodada:</span>
+            <input id="quiz-round-size" type="number" min="0" step="1" placeholder="todas" class="w-20 bg-black/70 border border-purple-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300 text-center" />
+            <span class="text-[11px] text-purple-300">0 ou vazio = todas, na ordem. Ex.: 10 de 50 sorteia 10 sem repetir.</span>
+            <button onclick="drawQuizRound(document.getElementById('quiz-round-size').value)" class="bg-purple-600 hover:bg-purple-500 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
+              🎲 Sortear Rodada
+            </button>
+          </div>
+
           <!-- Botões de Ação do Apresentador para o Quiz -->
           <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
             <button onclick="startOrShowCurrentQuestion()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 px-3 rounded-2xl text-xs sm:text-sm shadow-lg transition">
@@ -752,6 +762,15 @@
               </button>
             </div>
             <p class="text-[11px] text-purple-300">Cole o link no campo 1 acima, dê um nome e adicione. Depois é só ir passando: apertou, respondeu, próxima música.</p>
+            <!-- Sorteio da rodada: quantas músicas entram na partida -->
+            <div class="flex flex-wrap items-center gap-2 bg-pink-950/40 border border-pink-500/40 rounded-2xl p-3">
+              <span class="text-xs font-bold text-pink-200">🎲 Músicas por rodada:</span>
+              <input id="music-round-size" type="number" min="0" step="1" placeholder="todas" class="w-20 bg-black/70 border border-pink-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300 text-center" />
+              <span class="text-[11px] text-purple-300">0 ou vazio = todas, na ordem. Ex.: 10 de 50 sorteia 10 sem repetir.</span>
+              <button onclick="drawMusicRound(document.getElementById('music-round-size').value)" class="bg-pink-600 hover:bg-pink-500 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
+                🎲 Sortear Rodada
+              </button>
+            </div>
             <div id="music-bank-list" class="space-y-2">
               <!-- Preenchido via JS -->
             </div>
@@ -1007,7 +1026,11 @@ Prata`;
         status: 'idle' // 'idle' | 'loading' | 'playing' | 'paused' | 'blocked' — o apresentador vê no celular
       },
       musicBank: [], // lista de músicas (YouTube) montada pelo apresentador
-      musicIndex: -1 // índice da música atual na lista (-1 = nenhuma)
+      musicIndex: -1, // índice da música atual na lista (-1 = nenhuma)
+      quizRoundSize: 0, // 0 = todas as perguntas do banco, na ordem; >0 = sorteia N
+      musicRoundSize: 0, // 0 = todas as músicas da lista, na ordem; >0 = sorteia N
+      roundQuestions: null, // perguntas sorteadas da rodada atual (null = banco inteiro)
+      roundMusic: null // músicas sorteadas da rodada atual (null = lista inteira)
     };
 
     let timerInterval = null;
@@ -1570,24 +1593,20 @@ Prata`;
           break;
         case 'UPDATE_QUESTIONS':
           appState.questions = cmd.questions;
+          appState.roundQuestions = null; // banco mudou: a rodada sorteada não vale mais
           appState.currentQuestionIndex = 0;
           appState.questionRevealed = false;
           broadcastState();
           renderAllUI();
           break;
+        case 'DRAW_QUIZ_ROUND':
+          drawQuizRound(cmd.size);
+          break;
+        case 'DRAW_MUSIC_ROUND':
+          drawMusicRound(cmd.size);
+          break;
         case 'MUSIC_LOAD_YT':
-          appState.mode = 'music';
-          appState.music.sourceType = 'youtube';
-          appState.music.youtubeId = cmd.youtubeId;
-          appState.music.title = cmd.title;
-          appState.music.revealed = false;
-          appState.music.isDistorted = true; // música nova já começa distorcida
-          appState.buzzedPlayer = null;
-          resetTimerForNewRound(); // o timer volta para o tempo cheio
-          appState.musicIndex = (appState.musicBank || []).findIndex((e) => e.youtubeId === cmd.youtubeId);
-          loadVideoInYouTubePlayer(cmd.youtubeId);
-          broadcastState();
-          renderAllUI();
+          playMusicEntry({ youtubeId: cmd.youtubeId, title: cmd.title });
           break;
         case 'MUSIC_ADD_TO_BANK':
           if (!Array.isArray(appState.musicBank)) appState.musicBank = [];
@@ -1764,14 +1783,14 @@ Prata`;
       appState.lastJudge = { player: p, correct: isCorrect, at: Date.now() };
       /* Última pergunta julgada: o pódio aparece sozinho depois do flash
          de ACERTOU/ERROU (2,5s), sem precisar apertar mais nada */
-      if (appState.mode === 'quiz' && appState.currentQuestionIndex >= appState.questions.length - 1) {
+      if (appState.mode === 'quiz' && appState.currentQuestionIndex >= activeQuestions().length - 1) {
         setTimeout(() => {
           if (appState.mode === 'quiz') finishGameShowVictory();
         }, 2500);
       }
       /* Última música da lista julgada: o pódio aparece sozinho depois do
          flash (3s, para dar tempo de ouvir a versão original revelada) */
-      if (appState.mode === 'music' && (appState.musicBank || []).length > 0 && appState.musicIndex >= appState.musicBank.length - 1) {
+      if (appState.mode === 'music' && activeMusicBank().length > 0 && appState.musicIndex >= activeMusicBank().length - 1) {
         setTimeout(() => {
           if (appState.mode === 'music') finishGameShowVictory();
         }, 3000);
@@ -1806,12 +1825,80 @@ Prata`;
     // =========================================================================
     // 8. FLUXO DO MODO 1: QUIZ (PERGUNTAS E RESPOSTAS + TIMER)
     // =========================================================================
+    /* =========================================================================
+       SORTEIO DA RODADA: o apresentador cadastra várias perguntas/músicas,
+       configura quantas entram na rodada e o jogo sorteia N, sem repetir,
+       jogando uma a uma. Sem sorteio, vale o banco inteiro, na ordem.
+       ========================================================================= */
+    function activeQuestions() {
+      return Array.isArray(appState.roundQuestions) && appState.roundQuestions.length ? appState.roundQuestions : appState.questions;
+    }
+    function activeMusicBank() {
+      return Array.isArray(appState.roundMusic) && appState.roundMusic.length ? appState.roundMusic : appState.musicBank;
+    }
+    function shuffleCopy(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /* Sorteia N perguntas do banco e começa a rodada pela primeira. */
+    function drawQuizRound(size) {
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'DRAW_QUIZ_ROUND', size });
+        return;
+      }
+      const bank = Array.isArray(appState.questions) ? appState.questions : [];
+      if (!bank.length) {
+        showToast('Cadastre perguntas primeiro na aba Editar Perguntas!', 'error');
+        return;
+      }
+      const n = parseInt(size, 10) || 0;
+      appState.quizRoundSize = n;
+      if (n <= 0) {
+        appState.roundQuestions = null;
+        appState.currentQuestionIndex = 0;
+        showToast('Rodada com todas as perguntas, na ordem do banco.', 'info');
+      } else {
+        appState.roundQuestions = shuffleCopy(bank).slice(0, Math.min(n, bank.length));
+        appState.currentQuestionIndex = 0;
+        showToast(`🎲 Rodada sorteada: ${appState.roundQuestions.length} pergunta(s) de ${bank.length}!`, 'success');
+      }
+      startOrShowCurrentQuestion();
+    }
+
+    /* Sorteia N músicas da lista e toca a primeira da rodada. */
+    function drawMusicRound(size) {
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'DRAW_MUSIC_ROUND', size });
+        return;
+      }
+      const bank = Array.isArray(appState.musicBank) ? appState.musicBank : [];
+      if (!bank.length) {
+        showToast('A lista de músicas está vazia — adicione links na aba Qual é a Música!', 'info');
+        return;
+      }
+      const n = parseInt(size, 10) || 0;
+      appState.musicRoundSize = n;
+      if (n <= 0) {
+        appState.roundMusic = null;
+        showToast('Rodada com todas as músicas, na ordem da lista.', 'info');
+      } else {
+        appState.roundMusic = shuffleCopy(bank).slice(0, Math.min(n, bank.length));
+        showToast(`🎲 Rodada sorteada: ${appState.roundMusic.length} música(s) de ${bank.length}!`, 'success');
+      }
+      playMusicFromBank(0);
+    }
+
     function startOrShowCurrentQuestion() {
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'SHOW_QUESTION' });
         return;
       }
-      if (appState.questions.length === 0) {
+      if (activeQuestions().length === 0) {
         showToast('Cadastre perguntas primeiro na aba Editar Perguntas!', 'error');
         return;
       }
@@ -1849,7 +1936,7 @@ Prata`;
         return;
       }
       playSound('skip');
-      if (appState.currentQuestionIndex + 1 < appState.questions.length) {
+      if (appState.currentQuestionIndex + 1 < activeQuestions().length) {
         appState.currentQuestionIndex++;
         startOrShowCurrentQuestion();
       } else {
@@ -1960,6 +2047,8 @@ Prata`;
       appState.players[1].score = 0;
       appState.players[2].score = 0;
       appState.currentQuestionIndex = 0;
+      appState.roundQuestions = null; // nova partida: sorteia de novo
+      appState.roundMusic = null;
       appState.buzzedPlayer = null;
       appState.lockedOutPlayer = null;
       appState.lastBuzzedPlayer = null;
@@ -2129,6 +2218,7 @@ Prata`;
       const bank = Array.isArray(appState.musicBank) ? appState.musicBank : [];
       if (index < 0 || index >= bank.length) return;
       const removed = bank.splice(index, 1)[0];
+      appState.roundMusic = null; // lista mudou: a rodada sorteada não vale mais
       if (appState.musicIndex === index) appState.musicIndex = -1;
       else if (appState.musicIndex > index) appState.musicIndex--;
       saveMusicBank();
@@ -2137,12 +2227,34 @@ Prata`;
       showToast(`"${removed.title}" removida da lista.`, 'info');
     }
 
+    /* Toca uma música específica (botão ▶️ da linha da lista ou "Carregar YT"):
+       carrega avulsa, sem mexer na rodada sorteada. Se ela não está na
+       rodada, o índice vira -1 e o "Próxima" recomeça a rodada do início. */
+    function playMusicEntry(entry) {
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'MUSIC_LOAD_YT', youtubeId: entry.youtubeId, title: entry.title });
+        return;
+      }
+      appState.mode = 'music';
+      appState.music.sourceType = 'youtube';
+      appState.music.youtubeId = entry.youtubeId;
+      appState.music.title = entry.title;
+      appState.music.revealed = false;
+      appState.music.isDistorted = true; // música nova já começa distorcida
+      appState.buzzedPlayer = null;
+      resetTimerForNewRound(); // o timer volta para o tempo cheio
+      appState.musicIndex = activeMusicBank().findIndex((e) => e.youtubeId === entry.youtubeId);
+      loadVideoInYouTubePlayer(entry.youtubeId);
+      broadcastState();
+      renderAllUI();
+    }
+
     function playMusicFromBank(index) {
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'MUSIC_PLAY_FROM_BANK', index });
         return;
       }
-      const bank = Array.isArray(appState.musicBank) ? appState.musicBank : [];
+      const bank = activeMusicBank();
       const entry = bank[index];
       if (!entry) return;
       appState.musicIndex = index;
@@ -2165,7 +2277,7 @@ Prata`;
         sendActionToHost({ type: 'MUSIC_NEXT' });
         return;
       }
-      const bank = Array.isArray(appState.musicBank) ? appState.musicBank : [];
+      const bank = activeMusicBank();
       if (!bank.length) {
         showToast('A lista de músicas está vazia — adicione links na aba Qual é a Música!', 'info');
         return;
@@ -2192,15 +2304,16 @@ Prata`;
         return;
       }
       list.innerHTML = '';
+      const currentEntry = activeMusicBank()[appState.musicIndex];
       bank.forEach((entry, i) => {
         const row = document.createElement('div');
-        row.className = `flex items-center gap-2 rounded-xl border px-3 py-2 ${i === appState.musicIndex ? 'bg-pink-600/30 border-pink-400' : 'bg-black/40 border-purple-700/40'}`;
+        row.className = `flex items-center gap-2 rounded-xl border px-3 py-2 ${currentEntry && entry.youtubeId === currentEntry.youtubeId ? 'bg-pink-600/30 border-pink-400' : 'bg-black/40 border-purple-700/40'}`;
         row.innerHTML = `<span class="text-xs font-black text-yellow-300 w-6">${i + 1}.</span>
           <span class="bank-title flex-1 text-xs sm:text-sm font-bold text-white truncate"></span>
           <button class="bg-pink-600 hover:bg-pink-500 text-white font-black px-3 py-1.5 rounded-lg text-xs" data-act="play">▶️ Tocar</button>
           <button class="bg-gray-800 hover:bg-gray-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs" data-act="del">✖</button>`;
         row.querySelector('.bank-title').textContent = entry.title;
-        row.querySelector('[data-act="play"]').onclick = () => playMusicFromBank(i);
+        row.querySelector('[data-act="play"]').onclick = () => playMusicEntry(entry);
         row.querySelector('[data-act="del"]').onclick = () => removeMusicFromBank(i);
         list.appendChild(row);
       });
@@ -2768,7 +2881,13 @@ Prata`;
       // 5. Lista de músicas (aba Qual é a Música)
       renderMusicBank();
 
-      // 6. Nomes no teste de botões (acompanham o cadastro dos jogadores)
+      // 6. Campos "por rodada" do apresentador (sincronizam com o sorteio atual)
+      const quizRoundInput = document.getElementById('quiz-round-size');
+      if (quizRoundInput && document.activeElement !== quizRoundInput) quizRoundInput.value = appState.quizRoundSize ? String(appState.quizRoundSize) : '';
+      const musicRoundInput = document.getElementById('music-round-size');
+      if (musicRoundInput && document.activeElement !== musicRoundInput) musicRoundInput.value = appState.musicRoundSize ? String(appState.musicRoundSize) : '';
+
+      // 7. Nomes no teste de botões (acompanham o cadastro dos jogadores)
       refreshTestNames();
     }
 
@@ -2804,9 +2923,10 @@ Prata`;
     }
 
     function renderQuizStage() {
-      const total = appState.questions.length;
+      const list = activeQuestions();
+      const total = list.length;
       const idx = Math.min(appState.currentQuestionIndex, Math.max(0, total - 1));
-      const q = appState.questions[idx];
+      const q = list[idx];
       if (!q) return;
 
       document.getElementById('stage-question-counter').textContent = `Pergunta ${idx + 1} de ${total}`;
@@ -2837,9 +2957,10 @@ Prata`;
     }
 
     function renderPresenterQuizPreview() {
-      const total = appState.questions.length;
+      const list = activeQuestions();
+      const total = list.length;
       const idx = Math.min(appState.currentQuestionIndex, Math.max(0, total - 1));
-      const q = appState.questions[idx];
+      const q = list[idx];
       const qProgress = document.getElementById('presenter-q-progress');
       const qPreview = document.getElementById('presenter-question-preview');
       const optPreview = document.getElementById('presenter-options-preview');
