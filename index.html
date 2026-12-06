@@ -227,6 +227,10 @@
           📶 ESP32
         </button>
 
+        <button onclick="toggleButtonTest(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">
+          🧪 Testar Botões
+        </button>
+
         <button onclick="unlockAudioContext(); playSound('applause')" class="bg-pink-700 hover:bg-pink-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition" title="Ativar Áudio">
           🔊 Som
         </button>
@@ -255,6 +259,36 @@
             Continuar →
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- TESTE DE BOTÕES: aperta o botão físico e vê qual jogador é -->
+    <div id="button-test-overlay" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-3xl text-center space-y-4">
+        <h3 class="text-2xl sm:text-3xl font-black text-yellow-400">🧪 Teste de Botões</h3>
+        <p class="text-sm text-purple-200">Aperte os botões físicos (ou as teclas 1 e 2) e veja qual jogador acende:</p>
+        <div class="grid grid-cols-2 gap-3 sm:gap-5">
+          <div id="test-card-1" class="rounded-3xl border-4 border-red-500 bg-red-950/60 p-4 sm:p-6 transition-all">
+            <div class="text-6xl sm:text-8xl leading-none">🦁</div>
+            <div class="text-xl sm:text-3xl font-black text-white mt-2 uppercase">Jogador 1</div>
+            <div class="text-xs sm:text-sm font-bold text-red-300 mt-1">Botão vermelho • GPIO 14</div>
+            <div id="test-count-1" class="text-3xl sm:text-5xl font-black text-yellow-300 tabular-nums mt-3">0</div>
+            <div class="text-[11px] sm:text-xs font-bold text-red-200">apertos</div>
+          </div>
+          <div id="test-card-2" class="rounded-3xl border-4 border-blue-500 bg-blue-950/60 p-4 sm:p-6 transition-all">
+            <div class="text-6xl sm:text-8xl leading-none">🦈</div>
+            <div class="text-xl sm:text-3xl font-black text-white mt-2 uppercase">Jogador 2</div>
+            <div class="text-xs sm:text-sm font-bold text-blue-300 mt-1">Botão azul • GPIO 27</div>
+            <div id="test-count-2" class="text-3xl sm:text-5xl font-black text-yellow-300 tabular-nums mt-3">0</div>
+            <div class="text-[11px] sm:text-xs font-bold text-blue-200">apertos</div>
+          </div>
+        </div>
+        <div id="test-last-press" class="text-sm sm:text-lg font-black text-white bg-black/60 border border-purple-500/40 rounded-2xl px-4 py-2.5">Nenhum aperto ainda — aperte um botão!</div>
+        <div class="flex gap-2 justify-center">
+          <button onclick="resetButtonTest()" class="bg-purple-800 hover:bg-purple-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs">🔄 Zerar contagem</button>
+          <button onclick="toggleButtonTest(false)" class="bg-yellow-500 hover:bg-yellow-400 text-black font-black px-5 py-2.5 rounded-xl text-xs">Fechar teste</button>
+        </div>
+        <p class="text-[11px] text-purple-300">Enquanto o teste está aberto, os apertos não valem no jogo — é só para conferir qual botão é qual.</p>
       </div>
     </div>
 
@@ -497,6 +531,9 @@
               📝 Editar Perguntas
             </button>
           </div>
+          <button onclick="toggleButtonTest(true)" class="px-3 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white hover:bg-emerald-500 transition whitespace-nowrap">
+            🧪 Testar Botões
+          </button>
         </div>
 
         <!-- =============================================================== -->
@@ -885,6 +922,10 @@ Prata`;
     let lastSomSeq = '';
     let buzzerListenerPrimed = false; // primeira leitura do /buzzer só registra, não dispara
     let comandoListenerPrimed = false; // primeira leitura do /comando só registra, não executa
+    let buttonTestOpen = false; // teste de botões aberto nesta tela
+    let buttonTestCounts = { 1: 0, 2: 0 };
+    let testListenerPrimed = false; // primeira leitura do /teste só registra
+    let lastTestSeq = '';
 
     function initFirebase() {
       try {
@@ -956,6 +997,32 @@ Prata`;
           if (s2.seq && s2.seq === lastSomSeq) return;
           lastSomSeq = s2.seq || '';
           playSound(s2.som);
+        });
+
+        // Teste de botões: abrir em uma tela abre em todas; o apresentador
+        // espelha os apertos do palco (o palco já atualiza localmente).
+        FB.db.ref(GS_PATH + '/teste').on('value', (snap) => {
+          const t = snap.val();
+          if (!t) return;
+          if (!testListenerPrimed) {
+            testListenerPrimed = true;
+            if (t.ativo) toggleButtonTest(true, true);
+            if (t.seq) lastTestSeq = t.seq;
+            return;
+          }
+          if (t.ativo === true && !buttonTestOpen) toggleButtonTest(true, true);
+          if (t.ativo === false && buttonTestOpen) toggleButtonTest(false, true);
+          if (appState.role === 'presenter' && t.jogador && t.seq && t.seq !== lastTestSeq) {
+            lastTestSeq = t.seq;
+            if (!buttonTestOpen) return;
+            buttonTestCounts[1] = t.count1 || 0;
+            buttonTestCounts[2] = t.count2 || 0;
+            document.getElementById('test-count-1').textContent = buttonTestCounts[1];
+            document.getElementById('test-count-2').textContent = buttonTestCounts[2];
+            const p = appState.players[t.jogador];
+            document.getElementById('test-last-press').textContent = `Último aperto: ${p.avatar} ${p.name} — ${new Date(t.apertadoEm).toLocaleTimeString('pt-BR')}`;
+            flashTestCard(t.jogador);
+          }
         });
       } catch (e) {
         console.error('Firebase não iniciou:', e);
@@ -1249,6 +1316,60 @@ Prata`;
       }
     }
 
+    // Teste de botões: abre em uma tela, abre em todas (TV + celular do apresentador).
+    // Enquanto está aberto, os apertos só acendem o cartão do jogador — não valem no jogo.
+    function toggleButtonTest(forceState, silent) {
+      const el = document.getElementById('button-test-overlay');
+      const open = forceState !== undefined ? forceState : el.classList.contains('hidden');
+      buttonTestOpen = open;
+      if (open) {
+        resetButtonTest();
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+      if (!silent && FB.db) {
+        FB.db.ref(GS_PATH + '/teste').update({ ativo: open }).catch(() => {});
+      }
+    }
+
+    function resetButtonTest() {
+      buttonTestCounts = { 1: 0, 2: 0 };
+      const c1 = document.getElementById('test-count-1');
+      const c2 = document.getElementById('test-count-2');
+      if (c1) c1.textContent = '0';
+      if (c2) c2.textContent = '0';
+      const last = document.getElementById('test-last-press');
+      if (last) last.textContent = 'Nenhum aperto ainda — aperte um botão!';
+      [1, 2].forEach((n) => {
+        const card = document.getElementById('test-card-' + n);
+        if (card) { card.style.boxShadow = ''; card.style.transform = ''; }
+      });
+    }
+
+    function flashTestCard(playerNum) {
+      const card = document.getElementById('test-card-' + playerNum);
+      if (!card) return;
+      const color = playerNum === 1 ? '#ef4444' : '#3b82f6';
+      card.style.boxShadow = `0 0 45px ${color}, inset 0 0 25px ${color}`;
+      card.style.transform = 'scale(1.04)';
+      setTimeout(() => { card.style.boxShadow = ''; card.style.transform = ''; }, 600);
+    }
+
+    function handleTestPress(playerNum) {
+      buttonTestCounts[playerNum] = (buttonTestCounts[playerNum] || 0) + 1;
+      document.getElementById('test-count-' + playerNum).textContent = buttonTestCounts[playerNum];
+      const p = appState.players[playerNum];
+      document.getElementById('test-last-press').textContent = `Último aperto: ${p.avatar} ${p.name} — ${new Date().toLocaleTimeString('pt-BR')}`;
+      flashTestCard(playerNum);
+      unlockAudioContext();
+      playSound(playerNum === 1 ? 'buzzer1' : 'buzzer2');
+      // Espelha o aperto no celular do apresentador (se ele estiver com o teste aberto)
+      if (FB.db) {
+        FB.db.ref(GS_PATH + '/teste').set({ jogador: playerNum, apertadoEm: Date.now(), seq: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), count1: buttonTestCounts[1], count2: buttonTestCounts[2], ativo: true }).catch(() => {});
+      }
+    }
+
     function copyShareLink() {
       const baseUrl = window.location.href.split('?')[0];
       const presenterUrl = `${baseUrl}?papel=apresentador`;
@@ -1383,6 +1504,12 @@ Prata`;
     function triggerBuzzer(playerNum) {
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'BUZZER', playerNum });
+        return;
+      }
+
+      // Modo teste de botões: só acende o cartão do jogador, não vale no jogo.
+      if (buttonTestOpen) {
+        handleTestPress(playerNum);
         return;
       }
 
