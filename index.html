@@ -65,6 +65,14 @@
       from { transform: scale(0.94); }
       to { transform: scale(1.04); }
     }
+    /* Flash rápido no meio da tela: aparece e some sozinho (~2s) */
+    @keyframes buzzFlashPop {
+      0% { transform: scale(0.7); opacity: 0; }
+      12% { transform: scale(1.06); opacity: 1; }
+      20% { transform: scale(1); opacity: 1; }
+      80% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1); opacity: 0; }
+    }
     .equalizer-bar {
       animation: eqBounce 0.45s ease-in-out infinite alternate;
     }
@@ -290,6 +298,15 @@
       </div>
     </div>
 
+    <!-- FLASH RÁPIDO NO MEIO DA TELA: quem apertou primeiro (some sozinho) -->
+    <div id="stage-buzz-flash" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+      <div id="stage-flash-card" class="text-center rounded-3xl px-8 py-6 sm:px-12 sm:py-8 border-4" style="background: rgba(0,0,0,0.88); animation: buzzFlashPop 2.2s ease forwards;">
+        <div id="stage-flash-avatar" class="text-8xl sm:text-9xl leading-none">🦁</div>
+        <div id="stage-flash-name" class="text-4xl sm:text-6xl font-black text-white mt-3 uppercase tracking-wide break-words">JOGADOR 1</div>
+        <div id="stage-flash-action" class="text-2xl sm:text-4xl font-black text-yellow-400 mt-2">APERTOU O BOTÃO!</div>
+      </div>
+    </div>
+
     <!-- =================================================================== -->
     <!-- PLACAR FIXO DOS 2 JOGADORES (VISÍVEL EM AMBAS AS TELAS)             -->
     <!-- =================================================================== -->
@@ -412,6 +429,12 @@
               <h2 id="tv-question-text" class="text-2xl sm:text-4xl font-black text-white leading-snug">
                 Carregando pergunta...
               </h2>
+            </div>
+
+            <!-- Aviso quando o tempo acaba: APERTEM! -->
+            <div id="stage-timeup-banner" class="hidden text-center bg-red-600/90 border-4 border-yellow-300 rounded-3xl px-4 py-3 sm:py-4 shadow-2xl" style="animation: buzzPop 0.9s ease-in-out infinite alternate;">
+              <div class="text-2xl sm:text-4xl font-black text-white">🔔 TEMPO ESGOTADO!</div>
+              <div class="text-3xl sm:text-5xl font-black text-yellow-300 mt-1">APERTEM OS BOTÕES!</div>
             </div>
 
             <!-- Alternativas A, B, C, D -->
@@ -561,6 +584,9 @@
             <button onclick="passTurnToOtherPlayer()" class="col-span-2 sm:col-span-1 bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-black py-3.5 px-4 rounded-xl text-sm shadow-lg">
               🔄 Passar p/ Outro Jogador
             </button>
+            <button id="btn-next-music-live" onclick="nextMusic()" class="hidden col-span-2 sm:col-span-1 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white font-black py-3.5 px-4 rounded-xl text-sm shadow-lg">
+              ⏭️ Próxima Música
+            </button>
           </div>
         </div>
 
@@ -583,9 +609,12 @@
           </div>
 
           <!-- Botões de Ação do Apresentador para o Quiz -->
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
             <button onclick="startOrShowCurrentQuestion()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 px-3 rounded-2xl text-xs sm:text-sm shadow-lg transition">
-              ▶️ Mostrar Pergunta &amp; Timer
+              ▶️ Mostrar Pergunta
+            </button>
+            <button onclick="startTimerRound()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-3.5 px-3 rounded-2xl text-xs sm:text-sm shadow-lg transition">
+              ⏱️ Iniciar Tempo
             </button>
             <button onclick="revealQuizAnswerOnTv()" class="bg-blue-600 hover:bg-blue-500 text-white font-black py-3.5 px-3 rounded-2xl text-xs sm:text-sm shadow-lg transition">
               👁️ Revelar Resposta na TV
@@ -664,6 +693,20 @@
             </div>
           </div>
 
+          <!-- LISTA DE MÚSICAS (vários links, como as perguntas) -->
+          <div class="bg-black/60 border-2 border-pink-500/40 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm sm:text-base font-black text-pink-300">🎵 Lista de Músicas do Show</h4>
+              <button onclick="addMusicToBank()" class="bg-pink-600 hover:bg-pink-500 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
+                ➕ Adicionar link acima à lista
+              </button>
+            </div>
+            <p class="text-[11px] text-purple-300">Cole o link no campo 1 acima, dê um nome e adicione. Depois é só ir passando: apertou, respondeu, próxima música.</p>
+            <div id="music-bank-list" class="space-y-2">
+              <!-- Preenchido via JS -->
+            </div>
+          </div>
+
           <!-- MESA DE DISTORÇÃO EM TEMPO REAL -->
           <div class="bg-black/60 border-2 border-cyan-500/40 rounded-2xl p-4 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -713,12 +756,15 @@
             </div>
 
             <!-- Botões de Transporte da Música -->
-            <div class="grid grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <button onclick="playMusicRound()" class="bg-pink-600 hover:bg-pink-500 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
                 ▶️ Tocar Música
               </button>
               <button onclick="pauseMusicRound()" class="bg-gray-700 hover:bg-gray-600 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
                 ⏸️ Pausar
+              </button>
+              <button onclick="nextMusic()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
+                ⏭️ Próxima Música
               </button>
               <button onclick="revealMusicOnTv()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
                 🎉 Revelar Música na TV
@@ -897,7 +943,9 @@ Prata`;
         rate: 0.65,
         distortionMode: 'slow_chop',
         revealed: false
-      }
+      },
+      musicBank: [], // lista de músicas (YouTube) montada pelo apresentador
+      musicIndex: -1 // índice da música atual na lista (-1 = nenhuma)
     };
 
     let timerInterval = null;
@@ -924,6 +972,8 @@ Prata`;
     let buttonTestCounts = { 1: 0, 2: 0 };
     let testListenerPrimed = false; // primeira leitura do /teste só registra
     let lastTestSeq = '';
+    let lastShownBuzz = null; // último jogador cujo flash já foi mostrado
+    let buzzFlashTimeout = null;
 
     function initFirebase() {
       try {
@@ -1033,6 +1083,8 @@ Prata`;
       appState = Object.assign({}, appState, st, { role });
       if (!appState.players) appState.players = { 1: { name: 'Jogador 1', avatar: '🦁', score: 0 }, 2: { name: 'Jogador 2', avatar: '🦈', score: 0 } };
       if (!Array.isArray(appState.questions)) appState.questions = [];
+      if (!Array.isArray(appState.musicBank)) appState.musicBank = [];
+      if (typeof appState.musicIndex !== 'number') appState.musicIndex = -1;
       renderAllUI();
     }
 
@@ -1082,6 +1134,10 @@ Prata`;
         textarea.value = savedRawQuestions || DEFAULT_QUESTIONS_TEXT;
         appState.questions = parseQuestionsFromText(textarea.value);
         updateParsedCountBadge();
+        const savedBank = localStorage.getItem('show_auditorio_music_bank');
+        if (savedBank) {
+          try { const parsed = JSON.parse(savedBank); if (Array.isArray(parsed)) appState.musicBank = parsed; } catch (e) { /* ignora lista salva inválida */ }
+        }
       } catch (e) {
         console.warn('Erro ao ler localStorage:', e);
         appState.questions = parseQuestionsFromText(DEFAULT_QUESTIONS_TEXT);
@@ -1424,6 +1480,9 @@ Prata`;
         case 'TOGGLE_TIMER_PAUSE':
           toggleTimerPause();
           break;
+        case 'START_TIMER':
+          startTimerRound();
+          break;
         case 'RESET_GAME':
           resetFullGame();
           break;
@@ -1450,9 +1509,26 @@ Prata`;
           appState.music.title = cmd.title;
           appState.music.revealed = false;
           appState.buzzedPlayer = null;
+          appState.musicIndex = (appState.musicBank || []).findIndex((e) => e.youtubeId === cmd.youtubeId);
           loadVideoInYouTubePlayer(cmd.youtubeId);
           broadcastState();
           renderAllUI();
+          break;
+        case 'MUSIC_ADD_TO_BANK':
+          if (!Array.isArray(appState.musicBank)) appState.musicBank = [];
+          appState.musicBank.push({ title: cmd.title, youtubeId: cmd.youtubeId });
+          saveMusicBank();
+          broadcastState();
+          renderAllUI();
+          break;
+        case 'MUSIC_REMOVE_FROM_BANK':
+          removeMusicFromBank(cmd.index);
+          break;
+        case 'MUSIC_PLAY_FROM_BANK':
+          playMusicFromBank(cmd.index);
+          break;
+        case 'MUSIC_NEXT':
+          nextMusic();
           break;
         case 'MUSIC_PLAY':
           playMusicRound();
@@ -1639,7 +1715,7 @@ Prata`;
       appState.turnViaPass = false;
       appState.questionRevealed = false;
       appState.timeLeft = appState.timerDuration;
-      startTimer();
+      stopTimer(); // o tempo só começa quando o apresentador apertar "Iniciar Tempo"
       broadcastState();
       renderAllUI();
     }
@@ -1698,6 +1774,7 @@ Prata`;
           stopTimer();
           playSound('wrong');
           showToast('⏰ TEMPO ESGOTADO! Aperte o botão agora!', 'error');
+          renderAllUI(); // mostra o banner APERTEM! na TV
         }
 
         broadcastState();
@@ -1725,6 +1802,21 @@ Prata`;
       }
       broadcastState();
       renderAllUI();
+    }
+
+    // O tempo só começa quando o apresentador aperta, depois de ler a pergunta.
+    function startTimerRound() {
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'START_TIMER' });
+        return;
+      }
+      if (appState.mode !== 'quiz') return;
+      if (appState.buzzedPlayer !== null) return; // alguém já apertou: não recomeça
+      if (appState.timeLeft > 0 && !appState.timerRunning) {
+        startTimer();
+        broadcastState();
+        renderAllUI();
+      }
     }
 
     function updateTimerDuration(val) {
@@ -1819,8 +1911,9 @@ Prata`;
           onReady: () => {
             ytReady = true;
             if (pendingYtId) {
-              ytPlayer.cueVideoById(pendingYtId);
+              ytPlayer.loadVideoById(pendingYtId);
               pendingYtId = null;
+              checkYouTubePlayback();
             }
           },
           onError: () => {
@@ -1869,15 +1962,140 @@ Prata`;
       loadYouTubeTrack();
     }
 
+    // Lista de músicas: vários links, como o banco de perguntas.
+    function addMusicToBank() {
+      const rawUrl = document.getElementById('yt-url-input').value;
+      const title = document.getElementById('yt-title-input').value.trim() || 'Música sem nome';
+      const videoId = extractYouTubeId(rawUrl);
+      if (!videoId) {
+        showToast('Cole um link do YouTube válido no campo 1!', 'error');
+        return;
+      }
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'MUSIC_ADD_TO_BANK', youtubeId: videoId, title });
+      } else {
+        if (!Array.isArray(appState.musicBank)) appState.musicBank = [];
+        appState.musicBank.push({ title, youtubeId: videoId });
+        saveMusicBank();
+        broadcastState();
+        renderAllUI();
+      }
+      document.getElementById('yt-url-input').value = '';
+      showToast(`"${title}" adicionada à lista!`, 'success');
+    }
+
+    function removeMusicFromBank(index) {
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'MUSIC_REMOVE_FROM_BANK', index });
+        return;
+      }
+      const bank = Array.isArray(appState.musicBank) ? appState.musicBank : [];
+      if (index < 0 || index >= bank.length) return;
+      const removed = bank.splice(index, 1)[0];
+      if (appState.musicIndex === index) appState.musicIndex = -1;
+      else if (appState.musicIndex > index) appState.musicIndex--;
+      saveMusicBank();
+      broadcastState();
+      renderAllUI();
+      showToast(`"${removed.title}" removida da lista.`, 'info');
+    }
+
+    function playMusicFromBank(index) {
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'MUSIC_PLAY_FROM_BANK', index });
+        return;
+      }
+      const bank = Array.isArray(appState.musicBank) ? appState.musicBank : [];
+      const entry = bank[index];
+      if (!entry) return;
+      appState.musicIndex = index;
+      appState.mode = 'music';
+      appState.music.sourceType = 'youtube';
+      appState.music.youtubeId = entry.youtubeId;
+      appState.music.title = entry.title;
+      appState.music.revealed = false;
+      appState.buzzedPlayer = null;
+      loadVideoInYouTubePlayer(entry.youtubeId);
+      broadcastState();
+      renderAllUI();
+    }
+
+    // Apertou, respondeu, próxima música.
+    function nextMusic() {
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'MUSIC_NEXT' });
+        return;
+      }
+      const bank = Array.isArray(appState.musicBank) ? appState.musicBank : [];
+      if (!bank.length) {
+        showToast('A lista de músicas está vazia — adicione links na aba Qual é a Música!', 'info');
+        return;
+      }
+      const next = appState.musicIndex < 0 ? 0 : appState.musicIndex + 1;
+      if (next >= bank.length) {
+        showToast('Era a última música da lista!', 'info');
+        return;
+      }
+      playMusicFromBank(next);
+    }
+
+    function saveMusicBank() {
+      try { localStorage.setItem('show_auditorio_music_bank', JSON.stringify(appState.musicBank || [])); } catch (e) { /* sem storage */ }
+    }
+
+    function renderMusicBank() {
+      const list = document.getElementById('music-bank-list');
+      if (!list) return;
+      const bank = Array.isArray(appState.musicBank) ? appState.musicBank : [];
+      if (!bank.length) {
+        list.innerHTML = '<p class="text-xs text-purple-300">Nenhuma música na lista ainda — adicione links do YouTube acima.</p>';
+        return;
+      }
+      list.innerHTML = '';
+      bank.forEach((entry, i) => {
+        const row = document.createElement('div');
+        row.className = `flex items-center gap-2 rounded-xl border px-3 py-2 ${i === appState.musicIndex ? 'bg-pink-600/30 border-pink-400' : 'bg-black/40 border-purple-700/40'}`;
+        row.innerHTML = `<span class="text-xs font-black text-yellow-300 w-6">${i + 1}.</span>
+          <span class="bank-title flex-1 text-xs sm:text-sm font-bold text-white truncate"></span>
+          <button class="bg-pink-600 hover:bg-pink-500 text-white font-black px-3 py-1.5 rounded-lg text-xs" data-act="play">▶️ Tocar</button>
+          <button class="bg-gray-800 hover:bg-gray-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs" data-act="del">✖</button>`;
+        row.querySelector('.bank-title').textContent = entry.title;
+        row.querySelector('[data-act="play"]').onclick = () => playMusicFromBank(i);
+        row.querySelector('[data-act="del"]').onclick = () => removeMusicFromBank(i);
+        list.appendChild(row);
+      });
+    }
+
     function loadVideoInYouTubePlayer(videoId) {
       if (localAudioEl) {
         localAudioEl.pause();
       }
-      if (ytReady && ytPlayer && ytPlayer.cueVideoById) {
-        ytPlayer.cueVideoById(videoId);
+      // Carregar já toca: antes era só "cue" (carregava pausado) e a música
+      // nunca começava sozinha — por isso parecia que não estava tocando.
+      appState.music.isPlaying = true;
+      if (ytReady && ytPlayer && ytPlayer.loadVideoById) {
+        ytPlayer.loadVideoById(videoId);
       } else {
         pendingYtId = videoId;
       }
+      applyAudioDistortionSettings();
+      checkYouTubePlayback();
+    }
+
+    // Se o navegador bloquear o som automático, avisa na TV o que fazer.
+    let ytPlayCheckTimeout = null;
+    function checkYouTubePlayback() {
+      if (appState.music.sourceType !== 'youtube') return;
+      if (ytPlayCheckTimeout) clearTimeout(ytPlayCheckTimeout);
+      ytPlayCheckTimeout = setTimeout(() => {
+        if (!appState.music.isPlaying) return;
+        let state = null;
+        try { if (ytReady && ytPlayer && ytPlayer.getPlayerState) state = ytPlayer.getPlayerState(); } catch (e) { /* sem player */ }
+        // 1 = tocando, 3 = carregando; qualquer outro = travado/pausado
+        if (state !== 1 && state !== 3) {
+          showToast('🔊 O navegador bloqueou o som automático — toque uma vez na tela da TV (botão 🔊 Som) e aperte ▶️ Tocar Música de novo!', 'error');
+        }
+      }, 2500);
     }
 
     // Carregamento de arquivo MP3/WAV local com Web Audio API DSP completa
@@ -1976,6 +2194,7 @@ Prata`;
       } else if (ytReady && ytPlayer && ytPlayer.playVideo) {
         ytPlayer.playVideo();
       }
+      checkYouTubePlayback();
       broadcastState();
       renderAllUI();
     }
@@ -2263,6 +2482,32 @@ Prata`;
         buzzOverlay.classList.add('hidden');
       }
 
+      // Flash rápido no meio da tela quando alguém aperta primeiro (some sozinho;
+      // a faixa no topo continua até o apresentador julgar)
+      const flash = document.getElementById('stage-buzz-flash');
+      if (appState.buzzedPlayer !== null && appState.buzzedPlayer !== lastShownBuzz) {
+        lastShownBuzz = appState.buzzedPlayer;
+        const pObj = appState.players[appState.buzzedPlayer];
+        document.getElementById('stage-flash-avatar').textContent = pObj.avatar;
+        document.getElementById('stage-flash-name').textContent = pObj.name;
+        document.getElementById('stage-flash-action').textContent = appState.turnViaPass ? 'SUA VEZ DE RESPONDER!' : 'APERTOU O BOTÃO!';
+        const flashCard = document.getElementById('stage-flash-card');
+        const flashColor = appState.buzzedPlayer === 1 ? '#ef4444' : '#3b82f6';
+        flashCard.style.borderColor = flashColor;
+        flashCard.style.boxShadow = `0 0 60px ${flashColor}`;
+        flash.classList.remove('hidden');
+        // Reinicia a animação para o flash aparecer de novo a cada aperto
+        flashCard.style.animation = 'none';
+        void flashCard.offsetWidth;
+        flashCard.style.animation = '';
+        if (buzzFlashTimeout) clearTimeout(buzzFlashTimeout);
+        buzzFlashTimeout = setTimeout(() => flash.classList.add('hidden'), 2200);
+      } else if (appState.buzzedPlayer === null) {
+        lastShownBuzz = null;
+        if (buzzFlashTimeout) { clearTimeout(buzzFlashTimeout); buzzFlashTimeout = null; }
+        flash.classList.add('hidden');
+      }
+
       // Caixa de julgamento ao vivo no celular do apresentador
       const liveBuzzerBox = document.getElementById('presenter-live-buzzer-box');
       if (appState.buzzedPlayer !== null) {
@@ -2273,9 +2518,17 @@ Prata`;
       } else {
         liveBuzzerBox.classList.add('hidden');
       }
+      // "Próxima música" no julgamento ao vivo, só no modo música
+      const nextMusicBtn = document.getElementById('btn-next-music-live');
+      if (nextMusicBtn) nextMusicBtn.classList.toggle('hidden', appState.mode !== 'music');
 
       // 2. Timer
       renderTimerOnly();
+
+      // Aviso APERTEM! quando o tempo acaba (só na TV, só no quiz, só sem ninguém buzzado)
+      const timeupBanner = document.getElementById('stage-timeup-banner');
+      const showTimeup = appState.mode === 'quiz' && appState.timeLeft <= 0 && !appState.timerRunning && appState.buzzedPlayer === null;
+      if (timeupBanner) timeupBanner.classList.toggle('hidden', !showTimeup);
 
       // 3. Painéis do Palco TV
       const lobbyPanel = document.getElementById('stage-lobby-panel');
@@ -2314,7 +2567,10 @@ Prata`;
       // 4. Cola Secreta do Apresentador (sempre atualizada no celular)
       renderPresenterQuizPreview();
 
-      // 5. Nomes no teste de botões (acompanham o cadastro dos jogadores)
+      // 5. Lista de músicas (aba Qual é a Música)
+      renderMusicBank();
+
+      // 6. Nomes no teste de botões (acompanham o cadastro dos jogadores)
       refreshTestNames();
     }
 
@@ -2327,25 +2583,21 @@ Prata`;
       timerVal.textContent = appState.timeLeft;
       if (timerValQuiz) timerValQuiz.textContent = appState.timeLeft;
       const low = appState.timeLeft <= 5 && appState.mode === 'quiz';
+      // Aguardando: pergunta na tela mas o apresentador ainda não apertou "Iniciar Tempo"
+      const waiting = appState.mode === 'quiz' && !appState.timerRunning && appState.timeLeft >= appState.timerDuration && appState.buzzedPlayer === null;
       const boxes = [timerBox, timerBoxQuiz].filter(Boolean);
       const vals = [timerVal, timerValQuiz].filter(Boolean);
       boxes.forEach((box) => {
-        if (low) {
-          box.classList.remove('border-yellow-400');
-          box.classList.add('border-red-500', 'bg-red-950');
-        } else {
-          box.classList.add('border-yellow-400');
-          box.classList.remove('border-red-500', 'bg-red-950');
-        }
+        box.classList.remove('border-yellow-400', 'border-red-500', 'border-purple-400', 'bg-red-950');
+        if (low) box.classList.add('border-red-500', 'bg-red-950');
+        else if (waiting) box.classList.add('border-purple-400');
+        else box.classList.add('border-yellow-400');
       });
       vals.forEach((v) => {
-        if (low) {
-          v.classList.remove('text-yellow-300');
-          v.classList.add('text-red-400');
-        } else {
-          v.classList.add('text-yellow-300');
-          v.classList.remove('text-red-400');
-        }
+        v.classList.remove('text-yellow-300', 'text-red-400', 'text-purple-200');
+        if (low) v.classList.add('text-red-400');
+        else if (waiting) v.classList.add('text-purple-200');
+        else v.classList.add('text-yellow-300');
       });
     }
 
