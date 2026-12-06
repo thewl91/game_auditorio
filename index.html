@@ -57,7 +57,7 @@
       from { transform: scale(1); box-shadow: 0 0 25px #3b82f6; }
       to { transform: scale(1.04); box-shadow: 0 0 55px #60a5fa; }
     }
-    /* Aviso gigante no meio da tela: quem apertou o botão */
+    /* Faixa de quem apertou no topo do palco (não cobre a pergunta) */
     .buzz-overlay-pop {
       animation: buzzPop 0.9s ease-in-out infinite alternate;
     }
@@ -197,16 +197,6 @@
   <!-- ===================================================================== -->
   <div id="main-app" class="hidden min-h-screen flex flex-col">
 
-    <!-- AVISO GIGANTE NO MEIO DA TELA: QUEM APERTOU O BOTÃO -->
-    <div id="stage-buzz-overlay" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
-      <div id="stage-buzz-card" class="buzz-overlay-pop text-center rounded-3xl px-6 py-6 sm:px-10 sm:py-8 border-4 max-w-lg w-full" style="background: rgba(0,0,0,0.88);">
-        <div id="stage-buzz-avatar" class="text-7xl sm:text-8xl leading-none">🦁</div>
-        <div id="stage-buzz-name" class="text-3xl sm:text-5xl font-black text-white mt-3 uppercase tracking-wide break-words">JOGADOR 1</div>
-        <div id="stage-buzz-action" class="text-xl sm:text-3xl font-black text-yellow-400 mt-2">APERTOU O BOTÃO!</div>
-        <div class="text-xs sm:text-sm font-bold text-purple-200 mt-2">Responda agora — o tempo está parado</div>
-      </div>
-    </div>
-
     <!-- BARRA SUPERIOR DE STATUS & CONEXÃO -->
     <header class="bg-black/60 border-b border-purple-700/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-40 backdrop-blur-md">
       <div class="flex items-center gap-2 sm:gap-3">
@@ -338,10 +328,22 @@
           <!-- CRONÔMETRO GIGANTE -->
           <div class="flex items-center gap-3">
             <span class="text-xs uppercase font-bold text-purple-300 hidden sm:inline">Tempo:</span>
-            <div id="stage-timer-box" class="bg-black/80 border-2 border-yellow-400 px-5 py-2 rounded-2xl flex items-center gap-2 shadow-lg">
-              <span class="text-xl">⏱️</span>
-              <span id="stage-timer-value" class="text-3xl sm:text-4xl font-black text-yellow-300 tabular-nums">20</span>
+            <div id="stage-timer-box" class="bg-black/80 border-2 border-yellow-400 px-6 py-2.5 rounded-2xl flex items-center gap-2 shadow-lg">
+              <span class="text-2xl">⏱️</span>
+              <span id="stage-timer-value" class="text-4xl sm:text-5xl font-black text-yellow-300 tabular-nums">20</span>
               <span class="text-xs font-bold text-yellow-500">s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- AVISO DE QUEM APERTOU: faixa no topo do palco, sem cobrir a pergunta -->
+        <div id="stage-buzz-overlay" class="hidden mt-4">
+          <div id="stage-buzz-card" class="buzz-overlay-pop flex items-center justify-center gap-3 sm:gap-5 rounded-3xl px-4 py-3 sm:px-8 sm:py-4 border-4 text-center" style="background: rgba(0,0,0,0.88);">
+            <div id="stage-buzz-avatar" class="text-5xl sm:text-7xl leading-none shrink-0">🦁</div>
+            <div class="min-w-0">
+              <div id="stage-buzz-name" class="text-2xl sm:text-4xl font-black text-white uppercase tracking-wide break-words leading-tight">JOGADOR 1</div>
+              <div id="stage-buzz-action" class="text-lg sm:text-2xl font-black text-yellow-400">APERTOU O BOTÃO!</div>
+              <div class="text-[11px] sm:text-xs font-bold text-purple-200 mt-0.5">Responda agora — o tempo está parado</div>
             </div>
           </div>
         </div>
@@ -366,7 +368,15 @@
           <!-- 2. ESTADO JOGO DE PERGUNTAS E RESPOSTAS (QUIZ) NO PALCO -->
           <div id="stage-quiz-panel" class="hidden space-y-6">
             <div class="bg-gradient-to-r from-purple-950 via-indigo-950 to-purple-950 border-2 border-yellow-400/60 rounded-3xl p-5 sm:p-8 shadow-2xl">
-              <div class="text-xs font-extrabold uppercase tracking-widest text-yellow-400 mb-2">Pergunta na Tela:</div>
+              <div class="flex items-center justify-between gap-3 mb-2">
+                <div class="text-xs font-extrabold uppercase tracking-widest text-yellow-400">Pergunta na Tela:</div>
+                <!-- Cronômetro grande junto da pergunta -->
+                <div id="stage-timer-box-quiz" class="bg-black/80 border-2 border-yellow-400 px-4 py-1.5 rounded-2xl flex items-center gap-2 shadow-lg shrink-0">
+                  <span class="text-lg">⏱️</span>
+                  <span id="stage-timer-value-quiz" class="text-3xl sm:text-4xl font-black text-yellow-300 tabular-nums">20</span>
+                  <span class="text-xs font-bold text-yellow-500">s</span>
+                </div>
+              </div>
               <h2 id="tv-question-text" class="text-2xl sm:text-4xl font-black text-white leading-snug">
                 Carregando pergunta...
               </h2>
@@ -901,16 +911,17 @@ Prata`;
         // Comandos do apresentador: só o palco executa.
         FB.db.ref(GS_PATH + '/comando').on('value', (snap) => {
           const cmd = snap.val();
-          if (!cmd || !cmd.type) return;
           if (appState.role === 'presenter') return;
           // Na primeira leitura, só registra o comando já salvo e NÃO executa:
           // sem isso, o último comando (ex.: RESET_GAME) executava de novo
-          // toda vez que a TV abria.
+          // toda vez que a TV abria. A marcação vem antes do teste de vazio
+          // para o primeiro comando de verdade não ser engolido.
           if (!comandoListenerPrimed) {
             comandoListenerPrimed = true;
-            if (cmd.seq) lastCmdSeq = cmd.seq;
+            if (cmd && cmd.seq) lastCmdSeq = cmd.seq;
             return;
           }
+          if (!cmd || !cmd.type) return;
           if (cmd.seq && cmd.seq === lastCmdSeq) return;
           lastCmdSeq = cmd.seq || '';
           handlePresenterCommandOnHost(cmd);
@@ -919,17 +930,19 @@ Prata`;
         // Buzzer: site, celular do apresentador ou ESP32. Só o palco decide.
         FB.db.ref(GS_PATH + '/buzzer').on('value', (snap) => {
           const b = snap.val();
-          if (!b || !b.jogador) return;
           if (appState.role === 'presenter') return;
-          const at = b.apertadoEm || 0;
           // Na primeira leitura, só registra o aperto já salvo e NÃO dispara:
           // sem isso, um aperto antigo guardado no banco disparava de novo
           // toda vez que a TV abria (o aviso ficava repetindo sem ninguém apertar).
+          // A marcação vem antes do teste de vazio: se o banco estiver vazio na
+          // abertura, o primeiro aperto de verdade não pode ser engolido.
           if (!buzzerListenerPrimed) {
             buzzerListenerPrimed = true;
-            if (at) lastBuzzAt = at;
+            if (b && b.apertadoEm) lastBuzzAt = b.apertadoEm;
             return;
           }
+          if (!b || !b.jogador) return;
+          const at = b.apertadoEm || 0;
           if (at && at <= lastBuzzAt) return; // ignora repetição do mesmo aperto
           lastBuzzAt = at || Date.now();
           triggerBuzzer(b.jogador);
@@ -2100,7 +2113,7 @@ Prata`;
       banner1.textContent = buzzBannerText;
       banner2.textContent = buzzBannerText;
 
-      // Aviso gigante no meio da tela: quem apertou o botão (ou de quem é a vez, se foi passado)
+      // Faixa no topo do palco: quem apertou o botão (ou de quem é a vez, se foi passado)
       const buzzOverlay = document.getElementById('stage-buzz-overlay');
       if (appState.buzzedPlayer !== null) {
         const pObj = appState.players[appState.buzzedPlayer];
@@ -2171,19 +2184,32 @@ Prata`;
     function renderTimerOnly() {
       const timerVal = document.getElementById('stage-timer-value');
       const timerBox = document.getElementById('stage-timer-box');
+      const timerValQuiz = document.getElementById('stage-timer-value-quiz');
+      const timerBoxQuiz = document.getElementById('stage-timer-box-quiz');
       if (!timerVal) return;
       timerVal.textContent = appState.timeLeft;
-      if (appState.timeLeft <= 5 && appState.mode === 'quiz') {
-        timerBox.classList.remove('border-yellow-400');
-        timerBox.classList.add('border-red-500', 'bg-red-950');
-        timerVal.classList.remove('text-yellow-300');
-        timerVal.classList.add('text-red-400');
-      } else {
-        timerBox.classList.add('border-yellow-400');
-        timerBox.classList.remove('border-red-500', 'bg-red-950');
-        timerVal.classList.add('text-yellow-300');
-        timerVal.classList.remove('text-red-400');
-      }
+      if (timerValQuiz) timerValQuiz.textContent = appState.timeLeft;
+      const low = appState.timeLeft <= 5 && appState.mode === 'quiz';
+      const boxes = [timerBox, timerBoxQuiz].filter(Boolean);
+      const vals = [timerVal, timerValQuiz].filter(Boolean);
+      boxes.forEach((box) => {
+        if (low) {
+          box.classList.remove('border-yellow-400');
+          box.classList.add('border-red-500', 'bg-red-950');
+        } else {
+          box.classList.add('border-yellow-400');
+          box.classList.remove('border-red-500', 'bg-red-950');
+        }
+      });
+      vals.forEach((v) => {
+        if (low) {
+          v.classList.remove('text-yellow-300');
+          v.classList.add('text-red-400');
+        } else {
+          v.classList.add('text-yellow-300');
+          v.classList.remove('text-red-400');
+        }
+      });
     }
 
     function renderQuizStage() {
