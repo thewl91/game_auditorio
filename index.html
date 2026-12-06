@@ -1725,6 +1725,13 @@ Prata`;
       appState.turnViaPass = false;
       appState.timeupResolved = true; // pergunta julgada: o APERTEM não volta
       appState.lastJudge = { player: p, correct: isCorrect, at: Date.now() };
+      /* Última pergunta julgada: o pódio aparece sozinho depois do flash
+         de ACERTOU/ERROU (2,5s), sem precisar apertar mais nada */
+      if (appState.mode === 'quiz' && appState.currentQuestionIndex >= appState.questions.length - 1) {
+        setTimeout(() => {
+          if (appState.mode === 'quiz') finishGameShowVictory();
+        }, 2500);
+      }
       broadcastState();
       renderAllUI();
     }
