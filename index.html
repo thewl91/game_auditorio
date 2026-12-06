@@ -1716,10 +1716,10 @@ Prata`;
         if (appState.mode === 'quiz') {
           appState.questionRevealed = true;
           stopTimer();
+        } else if (appState.mode === 'music') {
+          /* Revela a música e toca a versão ORIGINAL para a plateia! */
+          revealMusicOnTv();
         }
-        /* Na música, ACERTOU só dá o ponto: a revelação da música é um
-           passo separado — só quando o apresentador aperta
-           "Revelar Música na TV". (Antes, ACERTOU revelava sozinho.) */
       } else {
         appState.players[p].score = Math.max(0, appState.players[p].score - 50);
         playSound('wrong');
@@ -1732,6 +1732,9 @@ Prata`;
         if (appState.mode === 'quiz') {
           appState.questionRevealed = true;
           stopTimer();
+        } else if (appState.mode === 'music') {
+          /* ERROU na música também revela a música e toca a versão original */
+          revealMusicOnTv();
         }
       }
 
@@ -2436,8 +2439,16 @@ Prata`;
       appState.music.revealed = true;
       appState.music.isDistorted = false;
       applyAudioDistortionSettings();
-      broadcastState();
-      renderAllUI();
+      /* Revelar também TOCA a versão original: a música estava pausada
+         (pausa quando alguém aperta o botão), então retoma aqui. Antes,
+         revelar só mostrava o título e o som continuava pausado. */
+      const hasTrack = Boolean(appState.music.youtubeId) || (appState.music.sourceType === 'local' && localAudioEl && localAudioEl.src);
+      if (hasTrack) {
+        playMusicRound(); /* já dá broadcast + render */
+      } else {
+        broadcastState();
+        renderAllUI();
+      }
     }
 
     // =========================================================================
