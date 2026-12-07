@@ -414,7 +414,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="Show do Auditório"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v06/12 21:15</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v06/12 22:25</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -930,9 +930,14 @@
                   Use <code>(1) Pergunta?</code> e coloque <code>(R)</code> na frente da alternativa correta. O sistema esconde o <code>(R)</code> na TV!
                 </p>
               </div>
-              <button onclick="loadDefaultSampleQuestions()" class="bg-purple-800 hover:bg-purple-700 text-xs font-bold px-3 py-1.5 rounded-xl">
-                📋 Restaurar Exemplo
-              </button>
+              <div class="flex gap-2">
+                <button id="btn-clear-all-questions" onclick="clearAllQuestions()" class="bg-red-900/80 hover:bg-red-800 border border-red-500/50 text-xs font-bold px-3 py-1.5 rounded-xl">
+                  🗑️ Apagar Todas
+                </button>
+                <button onclick="loadDefaultSampleQuestions()" class="bg-purple-800 hover:bg-purple-700 text-xs font-bold px-3 py-1.5 rounded-xl">
+                  📋 Restaurar Exemplo
+                </button>
+              </div>
             </div>
 
             <textarea id="questions-raw-textarea" rows="11" class="w-full bg-black/75 border border-purple-500/50 rounded-2xl p-3.5 text-xs sm:text-sm text-green-300 font-mono leading-relaxed focus:outline-none focus:border-yellow-400" placeholder="(1) Qual é a capital do Brasil?
@@ -1321,6 +1326,41 @@ Prata`;
       switchPresenterTab('quiz');
     }
 
+    /* Apaga TODAS as perguntas (banco + texto colado) em dois toques:
+       o 1º toque arma a confirmação, o 2º confirma. A TV volta ao início. */
+    function clearAllQuestions() {
+      const btn = document.getElementById('btn-clear-all-questions');
+      if (!clearAllQuestions.armed) {
+        clearAllQuestions.armed = true;
+        if (btn) { btn.textContent = '⚠️ Tocar de novo apaga TUDO!'; btn.classList.add('animate-pulse'); }
+        setTimeout(() => {
+          clearAllQuestions.armed = false;
+          if (btn) { btn.textContent = '🗑️ Apagar Todas'; btn.classList.remove('animate-pulse'); }
+        }, 5000);
+        showToast('Toque de novo em Apagar Todas para confirmar!', 'info');
+        return;
+      }
+      clearAllQuestions.armed = false;
+      if (btn) { btn.textContent = '🗑️ Apagar Todas'; btn.classList.remove('animate-pulse'); }
+      const ta = document.getElementById('questions-raw-textarea');
+      if (ta) ta.value = '';
+      localStorage.removeItem('show_auditorio_raw_questions');
+      appState.questions = [];
+      appState.currentQuestionIndex = 0;
+      appState.questionRevealed = false;
+      appState.roundQuestions = null;
+      appState.quizRoundSize = 0;
+      appState.mode = 'lobby';
+      updateParsedCountBadge();
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'UPDATE_QUESTIONS', questions: [], clearAll: true });
+      } else {
+        broadcastState();
+      }
+      renderAllUI();
+      showToast('Todas as perguntas apagadas! Cole a lista nova e toque em Importar.', 'success');
+    }
+
     function loadDefaultSampleQuestions() {
       document.getElementById('questions-raw-textarea').value = DEFAULT_QUESTIONS_TEXT;
       parseAndSaveQuestions();
@@ -1612,6 +1652,7 @@ Prata`;
           appState.roundQuestions = null; // banco mudou: a rodada sorteada não vale mais
           appState.currentQuestionIndex = 0;
           appState.questionRevealed = false;
+          if (cmd.clearAll) appState.mode = 'lobby'; // apagar tudo volta a TV para o início
           broadcastState();
           renderAllUI();
           break;
