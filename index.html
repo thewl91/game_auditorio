@@ -429,7 +429,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="Show do Auditório"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v06/12 22:44</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 18:32</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -905,6 +905,24 @@
                   <option value="🦸">🦸 Herói</option>
                 </select>
               </div>
+              <div class="border-t border-red-500/30 pt-3">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs text-gray-300">Pontos no placar:</label>
+                  <span id="score-edit-p1" class="text-lg font-black text-yellow-300">0</span>
+                </div>
+                <div class="grid grid-cols-6 gap-1 mt-2">
+                  <button onclick="adjustScore(1, -100)" class="bg-red-900/80 hover:bg-red-800 text-white font-black py-2 rounded-lg text-xs">-100</button>
+                  <button onclick="adjustScore(1, -50)" class="bg-red-900/80 hover:bg-red-800 text-white font-black py-2 rounded-lg text-xs">-50</button>
+                  <button onclick="adjustScore(1, -10)" class="bg-red-900/80 hover:bg-red-800 text-white font-black py-2 rounded-lg text-xs">-10</button>
+                  <button onclick="adjustScore(1, 10)" class="bg-emerald-900/80 hover:bg-emerald-800 text-white font-black py-2 rounded-lg text-xs">+10</button>
+                  <button onclick="adjustScore(1, 50)" class="bg-emerald-900/80 hover:bg-emerald-800 text-white font-black py-2 rounded-lg text-xs">+50</button>
+                  <button onclick="adjustScore(1, 100)" class="bg-emerald-900/80 hover:bg-emerald-800 text-white font-black py-2 rounded-lg text-xs">+100</button>
+                </div>
+                <div class="flex gap-2 mt-2">
+                  <input id="input-p1-score" type="number" min="0" placeholder="Total exato" class="flex-1 min-w-0 bg-black/60 border border-red-500/50 rounded-xl px-3 py-2 text-white font-bold text-sm" />
+                  <button onclick="setScoreExact(1)" class="bg-red-700 hover:bg-red-600 text-white font-black px-3 py-2 rounded-xl text-xs">Definir</button>
+                </div>
+              </div>
             </div>
 
             <!-- Cadastro Jogador 2 -->
@@ -924,6 +942,24 @@
                   <option value="🐯">🐯 Tigre</option>
                   <option value="🌟">🌟 Estrela</option>
                 </select>
+              </div>
+              <div class="border-t border-blue-500/30 pt-3">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs text-gray-300">Pontos no placar:</label>
+                  <span id="score-edit-p2" class="text-lg font-black text-yellow-300">0</span>
+                </div>
+                <div class="grid grid-cols-6 gap-1 mt-2">
+                  <button onclick="adjustScore(2, -100)" class="bg-red-900/80 hover:bg-red-800 text-white font-black py-2 rounded-lg text-xs">-100</button>
+                  <button onclick="adjustScore(2, -50)" class="bg-red-900/80 hover:bg-red-800 text-white font-black py-2 rounded-lg text-xs">-50</button>
+                  <button onclick="adjustScore(2, -10)" class="bg-red-900/80 hover:bg-red-800 text-white font-black py-2 rounded-lg text-xs">-10</button>
+                  <button onclick="adjustScore(2, 10)" class="bg-emerald-900/80 hover:bg-emerald-800 text-white font-black py-2 rounded-lg text-xs">+10</button>
+                  <button onclick="adjustScore(2, 50)" class="bg-emerald-900/80 hover:bg-emerald-800 text-white font-black py-2 rounded-lg text-xs">+50</button>
+                  <button onclick="adjustScore(2, 100)" class="bg-emerald-900/80 hover:bg-emerald-800 text-white font-black py-2 rounded-lg text-xs">+100</button>
+                </div>
+                <div class="flex gap-2 mt-2">
+                  <input id="input-p2-score" type="number" min="0" placeholder="Total exato" class="flex-1 min-w-0 bg-black/60 border border-blue-500/50 rounded-xl px-3 py-2 text-white font-bold text-sm" />
+                  <button onclick="setScoreExact(2)" class="bg-blue-700 hover:bg-blue-600 text-white font-black px-3 py-2 rounded-xl text-xs">Definir</button>
+                </div>
               </div>
             </div>
           </div>
@@ -1066,7 +1102,11 @@ Prata`;
       quizRoundSize: 0, // 0 = todas as perguntas do banco, na ordem; >0 = sorteia N
       musicRoundSize: 0, // 0 = todas as músicas da lista, na ordem; >0 = sorteia N
       roundQuestions: null, // perguntas sorteadas da rodada atual (null = banco inteiro)
-      roundMusic: null // músicas sorteadas da rodada atual (null = lista inteira)
+      roundMusic: null, // músicas sorteadas da rodada atual (null = lista inteira)
+      skippedQuiz: [], // índices da lista ativa pulados SEM resposta (não contam no total)
+      skippedMusic: [], // índices da lista ativa de músicas pulados SEM resposta
+      questionJudged: false, // a pergunta atual já foi julgada (ACERTOU/ERROU)
+      songJudged: false // a música atual já foi julgada
     };
 
     let timerInterval = null;
@@ -1705,9 +1745,19 @@ Prata`;
           broadcastState();
           renderAllUI();
           break;
+        case 'EDITAR_PONTOS':
+          if (cmd.jogador && appState.players[cmd.jogador]) {
+            if (typeof cmd.pontos === 'number') appState.players[cmd.jogador].score = Math.max(0, cmd.pontos);
+            else if (typeof cmd.delta === 'number') appState.players[cmd.jogador].score = Math.max(0, (appState.players[cmd.jogador].score || 0) + cmd.delta);
+            broadcastState();
+            renderAllUI();
+          }
+          break;
         case 'UPDATE_QUESTIONS':
           appState.questions = cmd.questions;
           appState.roundQuestions = null; // banco mudou: a rodada sorteada não vale mais
+          appState.skippedQuiz = []; // índices das puladas se referiam à lista antiga
+          appState.questionJudged = false;
           appState.currentQuestionIndex = 0;
           appState.questionRevealed = false;
           if (cmd.clearAll) appState.mode = 'lobby'; // apagar tudo volta a TV para o início
@@ -1895,17 +1945,19 @@ Prata`;
 
       appState.turnViaPass = false;
       appState.timeupResolved = true; // pergunta julgada: o APERTEM não volta
+      if (appState.mode === 'quiz') appState.questionJudged = true;
+      else if (appState.mode === 'music') appState.songJudged = true;
       appState.lastJudge = { player: p, correct: isCorrect, at: Date.now() };
-      /* Última pergunta julgada: o pódio aparece sozinho depois do flash
-         de ACERTOU/ERROU (2,5s), sem precisar apertar mais nada */
-      if (appState.mode === 'quiz' && appState.currentQuestionIndex >= activeQuestions().length - 1) {
+      /* Última pergunta que conta julgada: o pódio aparece sozinho depois
+         do flash de ACERTOU/ERROU (2,5s), sem precisar apertar mais nada */
+      if (appState.mode === 'quiz' && appState.currentQuestionIndex >= lastCountableIndex(activeQuestions(), appState.skippedQuiz)) {
         setTimeout(() => {
           if (appState.mode === 'quiz') finishGameShowVictory();
         }, 2500);
       }
-      /* Última música da lista julgada: o pódio aparece sozinho depois do
+      /* Última música que conta julgada: o pódio aparece sozinho depois do
          flash (3s, para dar tempo de ouvir a versão original revelada) */
-      if (appState.mode === 'music' && activeMusicBank().length > 0 && appState.musicIndex >= activeMusicBank().length - 1) {
+      if (appState.mode === 'music' && activeMusicBank().length > 0 && appState.musicIndex >= lastCountableIndex(activeMusicBank(), appState.skippedMusic)) {
         setTimeout(() => {
           if (appState.mode === 'music') finishGameShowVictory();
         }, 3000);
@@ -1951,6 +2003,18 @@ Prata`;
     function activeMusicBank() {
       return Array.isArray(appState.roundMusic) && appState.roundMusic.length ? appState.roundMusic : appState.musicBank;
     }
+    /* Perguntas/músicas puladas sem resposta não contam no total da rodada.
+       Os índices se referem à lista ativa (rodada sorteada ou banco). */
+    function countableTotal(list, skipped) { return Math.max(0, list.length - (skipped ? skipped.length : 0)); }
+    function countablePosition(list, skipped, idx) { // posição 1..N da pergunta idx entre as que contam
+      let n = 0;
+      for (let i = 0; i <= idx && i < list.length; i++) if (!skipped.includes(i)) n++;
+      return n;
+    }
+    function lastCountableIndex(list, skipped) {
+      for (let i = list.length - 1; i >= 0; i--) if (!skipped.includes(i)) return i;
+      return -1;
+    }
     function shuffleCopy(arr) {
       const a = arr.slice();
       for (let i = a.length - 1; i > 0; i--) {
@@ -1973,6 +2037,8 @@ Prata`;
       }
       const n = parseInt(size, 10) || 0;
       appState.quizRoundSize = n;
+      appState.skippedQuiz = []; // rodada nova: as puladas da anterior não valem
+      appState.questionJudged = false;
       if (n <= 0) {
         appState.roundQuestions = null;
         appState.currentQuestionIndex = 0;
@@ -1998,6 +2064,8 @@ Prata`;
       }
       const n = parseInt(size, 10) || 0;
       appState.musicRoundSize = n;
+      appState.skippedMusic = []; // rodada nova: as puladas da anterior não valem
+      appState.songJudged = false;
       if (n <= 0) {
         appState.roundMusic = null;
         showToast('Rodada com todas as músicas, na ordem da lista.', 'info');
@@ -2025,6 +2093,7 @@ Prata`;
       appState.lastBuzzedPlayer = null;
       appState.turnViaPass = false;
       appState.questionRevealed = false;
+      appState.questionJudged = false; // pergunta nova: ainda não foi julgada
       appState.timeLeft = appState.timerDuration;
       appState.timeupResolved = false; // pergunta nova: o APERTEM pode aparecer de novo
       stopTimer(); // o tempo só começa quando o apresentador apertar "Iniciar Tempo"
@@ -2051,8 +2120,16 @@ Prata`;
         return;
       }
       playSound('skip');
-      if (appState.currentQuestionIndex + 1 < activeQuestions().length) {
-        appState.currentQuestionIndex++;
+      /* Pergunta pulada SEM resposta (ninguém foi julgado nela) não conta
+         no total da rodada: sai da contagem e o pódio chega mais cedo. */
+      if (!appState.questionJudged && !appState.skippedQuiz.includes(appState.currentQuestionIndex)) {
+        appState.skippedQuiz.push(appState.currentQuestionIndex);
+      }
+      const list = activeQuestions();
+      let next = appState.currentQuestionIndex + 1;
+      while (next < list.length && appState.skippedQuiz.includes(next)) next++;
+      if (next < list.length) {
+        appState.currentQuestionIndex = next;
         startOrShowCurrentQuestion();
       } else {
         finishGameShowVictory();
@@ -2161,6 +2238,10 @@ Prata`;
         appState.mode = 'lobby';
         appState.buzzedPlayer = null;
         appState.lastBuzzedPlayer = null;
+        appState.skippedQuiz = [];
+        appState.skippedMusic = [];
+        appState.questionJudged = false;
+        appState.songJudged = false;
         renderAllUI();
         const pedido = { seq: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), enviadoEm: Date.now() };
         if (FB.db) FB.db.ref(GS_PATH + '/pedidos/resetarPlacar').set(pedido);
@@ -2175,11 +2256,15 @@ Prata`;
       appState.currentQuestionIndex = 0;
       appState.roundQuestions = null; // nova partida: sorteia de novo
       appState.roundMusic = null;
+      appState.skippedQuiz = [];
+      appState.skippedMusic = [];
       appState.buzzedPlayer = null;
       appState.lockedOutPlayer = null;
       appState.lastBuzzedPlayer = null;
       appState.turnViaPass = false;
       appState.questionRevealed = false;
+      appState.questionJudged = false;
+      appState.songJudged = false;
       appState.lastJudge = null;
       appState.mode = 'lobby';
       broadcastState();
@@ -2220,6 +2305,34 @@ Prata`;
         renderAllUI();
       }
       showToast('💾 Jogadores salvos!', 'success');
+    }
+
+    /* Editar pontos no placar: o apresentador corrige na hora se julgou
+       errado (ex.: tirou 50 de quem devia ganhar 100). O celular mostra
+       o valor novo na hora e a TV aplica ao vivo; precisa da TV aberta,
+       como os botões de julgar. O placar nunca fica negativo. */
+    function adjustScore(jogador, delta) {
+      const p = appState.players[jogador];
+      if (!p) return;
+      p.score = Math.max(0, (p.score || 0) + delta);
+      renderAllUI();
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'EDITAR_PONTOS', jogador, delta });
+      } else {
+        broadcastState();
+      }
+    }
+    function setScoreExact(jogador) {
+      const input = document.getElementById(jogador === 1 ? 'input-p1-score' : 'input-p2-score');
+      const val = parseInt(input.value, 10);
+      if (isNaN(val)) { showToast('Digite um número de pontos.', 'error'); return; }
+      appState.players[jogador].score = Math.max(0, val);
+      renderAllUI();
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'EDITAR_PONTOS', jogador, pontos: Math.max(0, val) });
+      } else {
+        broadcastState();
+      }
     }
 
     // =========================================================================
@@ -2356,6 +2469,8 @@ Prata`;
       if (index < 0 || index >= bank.length) return;
       const removed = bank.splice(index, 1)[0];
       appState.roundMusic = null; // lista mudou: a rodada sorteada não vale mais
+      appState.skippedMusic = []; // índices das puladas se referiam à lista antiga
+      appState.songJudged = false;
       if (appState.musicIndex === index) appState.musicIndex = -1;
       else if (appState.musicIndex > index) appState.musicIndex--;
       saveMusicBank();
@@ -2379,6 +2494,7 @@ Prata`;
       appState.music.revealed = false;
       appState.music.isDistorted = true; // música nova já começa distorcida
       appState.buzzedPlayer = null;
+      appState.songJudged = false; // música nova: ainda não foi julgada
       resetTimerForNewRound(); // o timer volta para o tempo cheio
       appState.musicIndex = activeMusicBank().findIndex((e) => e.youtubeId === entry.youtubeId);
       loadVideoInYouTubePlayer(entry.youtubeId);
@@ -2402,6 +2518,7 @@ Prata`;
       appState.music.revealed = false;
       appState.music.isDistorted = true; // próxima música já começa distorcida
       appState.buzzedPlayer = null;
+      appState.songJudged = false; // música nova: ainda não foi julgada
       resetTimerForNewRound(); // o timer volta para o tempo cheio
       loadVideoInYouTubePlayer(entry.youtubeId);
       broadcastState();
@@ -2419,9 +2536,14 @@ Prata`;
         showToast('A lista de músicas está vazia — adicione links na aba Qual é a Música!', 'info');
         return;
       }
-      const next = appState.musicIndex < 0 ? 0 : appState.musicIndex + 1;
+      /* Música pulada SEM resposta não conta no total: sai da contagem. */
+      if (!appState.songJudged && appState.musicIndex >= 0 && !appState.skippedMusic.includes(appState.musicIndex)) {
+        appState.skippedMusic.push(appState.musicIndex);
+      }
+      let next = appState.musicIndex < 0 ? 0 : appState.musicIndex + 1;
+      while (next < bank.length && appState.skippedMusic.includes(next)) next++;
       if (next >= bank.length) {
-        /* Era a última música da lista: acabou o show musical — anuncia o vencedor! */
+        /* Era a última música que contava: acabou o show musical — anuncia o vencedor! */
         finishGameShowVictory();
         return;
       }
@@ -2860,10 +2982,12 @@ Prata`;
       document.getElementById('p1-name-display').textContent = appState.players[1].name;
       document.getElementById('p1-avatar').textContent = appState.players[1].avatar;
       document.getElementById('p1-score-display').textContent = appState.players[1].score;
+      document.getElementById('score-edit-p1').textContent = appState.players[1].score;
 
       document.getElementById('p2-name-display').textContent = appState.players[2].name;
       document.getElementById('p2-avatar').textContent = appState.players[2].avatar;
       document.getElementById('p2-score-display').textContent = appState.players[2].score;
+      document.getElementById('score-edit-p2').textContent = appState.players[2].score;
 
       const card1 = document.getElementById('card-player-1');
       const card2 = document.getElementById('card-player-2');
@@ -3073,7 +3197,7 @@ Prata`;
       const q = list[idx];
       if (!q) return;
 
-      document.getElementById('stage-question-counter').textContent = `Pergunta ${idx + 1} de ${total}`;
+      document.getElementById('stage-question-counter').textContent = `Pergunta ${countablePosition(list, appState.skippedQuiz, idx)} de ${countableTotal(list, appState.skippedQuiz)}`;
       document.getElementById('tv-question-text').textContent = q.question;
 
       const grid = document.getElementById('tv-options-grid');
@@ -3115,7 +3239,7 @@ Prata`;
         return;
       }
 
-      qProgress.textContent = `Pergunta ${idx + 1} / ${total}`;
+      qProgress.textContent = `Pergunta ${countablePosition(list, appState.skippedQuiz, idx)} / ${countableTotal(list, appState.skippedQuiz)}` + (appState.skippedQuiz.length ? ` • ${appState.skippedQuiz.length} sem resposta` : '');
       qPreview.textContent = `(${idx + 1}) ${q.question}`;
       optPreview.innerHTML = '';
       const letters = ['A', 'B', 'C', 'D', 'E'];
