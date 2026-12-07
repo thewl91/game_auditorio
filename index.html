@@ -417,7 +417,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="Show do Auditório"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v06/12 22:30</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v06/12 22:38</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -1077,6 +1077,8 @@ Prata`;
     let lastSomSeq = '';
     let buzzerListenerPrimed = false; // primeira leitura do /buzzer só registra, não dispara
     let comandoListenerPrimed = false; // primeira leitura do /comando só registra, não executa
+    let lastResetPedidoSeq = ''; // último pedido de zerar placar já executado
+    let lastPlayersPedidoSeq = ''; // último pedido de nomes já aplicado
     let buttonTestOpen = false; // teste de botões aberto nesta tela
     let buttonTestCounts = { 1: 0, 2: 0 };
     let testListenerPrimed = false; // primeira leitura do /teste só registra
@@ -1189,6 +1191,40 @@ Prata`;
             document.getElementById('test-last-press').textContent = `Último aperto: ${p.avatar} ${p.name} — ${new Date(t.apertadoEm).toLocaleTimeString('pt-BR')}`;
             flashTestCard(t.jogador);
           }
+        });
+
+        // Pedidos do apresentador que sobrevivem à TV fechada: o comando
+        // único em /comando é apagado pelo próximo comando (um buzzer já
+        // apagou um RESET_GAME), então zerar o placar e trocar os nomes
+        // ficam num lugar só deles. O palco executa ao vivo se estiver
+        // aberto, ou quando abrir — o pedido de reset vale por 60 min
+        // (depois disso é descartado); os nomes valem até a próxima troca.
+        FB.db.ref(GS_PATH + '/pedidos/resetarPlacar').on('value', (snap) => {
+          const req = snap.val();
+          if (!req || !req.seq || req.seq === lastResetPedidoSeq) return;
+          lastResetPedidoSeq = req.seq;
+          if (appState.role === 'presenter') return;
+          if (!req.enviadoEm || (Date.now() - req.enviadoEm) > 60 * 60 * 1000) {
+            FB.db.ref(GS_PATH + '/pedidos/resetarPlacar').set(null);
+            return;
+          }
+          resetFullGame();
+          FB.db.ref(GS_PATH + '/pedidos/resetarPlacar').set(null);
+        });
+
+        FB.db.ref(GS_PATH + '/pedidos/jogadores').on('value', (snap) => {
+          const req = snap.val();
+          if (!req || !req.seq || req.seq === lastPlayersPedidoSeq) return;
+          lastPlayersPedidoSeq = req.seq;
+          if (appState.role === 'presenter') return;
+          if (!req.p1 || !req.p2) return;
+          appState.players[1].name = req.p1.name || 'Jogador 1';
+          appState.players[1].avatar = req.p1.avatar || '🦁';
+          appState.players[2].name = req.p2.name || 'Jogador 2';
+          appState.players[2].avatar = req.p2.avatar || '🦈';
+          localStorage.setItem('show_auditorio_players', JSON.stringify(appState.players));
+          broadcastState();
+          renderAllUI();
         });
       } catch (e) {
         console.error('Firebase não iniciou:', e);
@@ -2106,8 +2142,18 @@ Prata`;
 
     function resetFullGame() {
       if (appState.role === 'presenter') {
+        // Zera na hora no celular e deixa o pedido gravado: a TV zera ao
+        // vivo se estiver aberta, ou quando abrir (vale por 60 min).
+        appState.players[1].score = 0;
+        appState.players[2].score = 0;
+        appState.mode = 'lobby';
+        appState.buzzedPlayer = null;
+        appState.lastBuzzedPlayer = null;
+        renderAllUI();
+        const pedido = { seq: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), enviadoEm: Date.now() };
+        if (FB.db) FB.db.ref(GS_PATH + '/pedidos/resetarPlacar').set(pedido);
         sendActionToHost({ type: 'RESET_GAME' });
-        showToast('🔄 Comando enviado para a TV!', 'info');
+        showToast('🔄 Placar zerado!', 'info');
         return;
       }
       stopTimer();
@@ -2135,22 +2181,33 @@ Prata`;
       const p2Name = document.getElementById('input-p2-name').value.trim() || 'Jogador 2';
       const p2Avatar = document.getElementById('input-p2-avatar').value;
 
+      // Mostra os nomes novos na hora no celular e deixa o pedido gravado:
+      // a TV aplica ao vivo se estiver aberta, ou quando abrir.
+      appState.players[1].name = p1Name;
+      appState.players[1].avatar = p1Avatar;
+      appState.players[2].name = p2Name;
+      appState.players[2].avatar = p2Avatar;
+      renderAllUI();
+
       if (appState.role === 'presenter') {
+        const pedido = { p1: { name: p1Name, avatar: p1Avatar }, p2: { name: p2Name, avatar: p2Avatar }, seq: 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), enviadoEm: Date.now() };
+        if (FB.db) FB.db.ref(GS_PATH + '/pedidos/jogadores').set(pedido);
         sendActionToHost({
           type: 'SAVE_PLAYERS',
           p1: { name: p1Name, avatar: p1Avatar },
           p2: { name: p2Name, avatar: p2Avatar }
         });
       } else {
-        appState.players[1].name = p1Name;
-        appState.players[1].avatar = p1Avatar;
-        appState.players[2].name = p2Name;
-        appState.players[2].avatar = p2Avatar;
         localStorage.setItem('show_auditorio_players', JSON.stringify(appState.players));
+        // Mantém o pedido com os nomes mais recentes, para a TV não voltar
+        // aos nomes antigos ao recarregar.
+        const seq = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        lastPlayersPedidoSeq = seq; // não reaplicar o próprio pedido
+        if (FB.db) FB.db.ref(GS_PATH + '/pedidos/jogadores').set({ p1: { name: p1Name, avatar: p1Avatar }, p2: { name: p2Name, avatar: p2Avatar }, seq, enviadoEm: Date.now() });
         broadcastState();
         renderAllUI();
       }
-      showToast('Jogadores salvos e atualizados na TV!', 'success');
+      showToast('💾 Jogadores salvos!', 'success');
     }
 
     // =========================================================================
