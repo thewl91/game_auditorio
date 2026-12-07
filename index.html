@@ -429,7 +429,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="Show do Auditório"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 18:32</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 18:47</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -560,6 +560,11 @@
             <p id="victory-subtitle" class="text-base sm:text-xl text-purple-200 font-bold">
               Parabéns pela vitória espetacular no Show do Auditório!
             </p>
+            <div id="victory-tiebreak-box" class="hidden bg-yellow-500/20 border-2 border-yellow-400 rounded-2xl p-4">
+              <div class="text-2xl sm:text-3xl font-black text-yellow-300 animate-pulse">⚡ DEU EMPATE!</div>
+              <p class="text-sm sm:text-base text-white font-bold mt-1">O desempate vai sortear uma pergunta — quem acertar ganha, quem errar perde!</p>
+              <p class="text-xs sm:text-sm text-yellow-200 font-bold mt-1">Aguardando o apresentador tocar em "Pergunta de Desempate" no celular...</p>
+            </div>
             <div class="grid grid-cols-2 gap-4 max-w-xl mx-auto pt-2">
               <div class="bg-red-950/80 border border-red-500 rounded-2xl p-4">
                 <div id="final-p1-name" class="font-bold text-red-200">Jogador 1</div>
@@ -602,6 +607,13 @@
               <h2 class="text-lg sm:text-xl font-black text-yellow-400">Painel do Apresentador</h2>
               <p class="text-xs text-purple-200">Controle o jogo ao vivo, veja as respostas certas e julgue os jogadores</p>
             </div>
+          </div>
+
+          <!-- AVISO DE EMPATE + BOTÃO DE DESEMPATE (só aparece no pódio empatado) -->
+          <div id="presenter-tiebreak-box" class="hidden bg-yellow-500/20 border-2 border-yellow-400 rounded-2xl p-4 text-center">
+            <div class="text-xl font-black text-yellow-300 animate-pulse">⚡ DEU EMPATE!</div>
+            <p class="text-xs text-white font-bold mt-1">Sorteia uma pergunta de desempate — quem acertar ganha, quem errar perde! Sem resposta, vai pra próxima.</p>
+            <button onclick="startTiebreak()" class="mt-3 bg-yellow-500 hover:bg-yellow-400 text-black font-black px-6 py-3 rounded-2xl text-sm shadow-lg">🎲 PERGUNTA DE DESEMPATE</button>
           </div>
 
           <!-- Abas de Navegação do Apresentador -->
@@ -1106,7 +1118,11 @@ Prata`;
       skippedQuiz: [], // índices da lista ativa pulados SEM resposta (não contam no total)
       skippedMusic: [], // índices da lista ativa de músicas pulados SEM resposta
       questionJudged: false, // a pergunta atual já foi julgada (ACERTOU/ERROU)
-      songJudged: false // a música atual já foi julgada
+      songJudged: false, // a música atual já foi julgada
+      isTiebreak: false, // pergunta de desempate em andamento
+      tiebreakWinner: null, // 1 ou 2: quem venceu no desempate (decide o pódio)
+      tiebreakUsed: [], // índices do banco já sorteados no desempate
+      tiebreakExclude: [] // índices do banco já jogados (não entram no sorteio do desempate)
     };
 
     let timerInterval = null;
@@ -1724,6 +1740,9 @@ Prata`;
         case 'FINISH_GAME':
           finishGameShowVictory();
           break;
+        case 'START_TIEBREAK':
+          startTiebreak();
+          break;
         case 'UPDATE_TIMER_DURATION':
           updateTimerDuration(cmd.duration);
           break;
@@ -1947,6 +1966,12 @@ Prata`;
       appState.timeupResolved = true; // pergunta julgada: o APERTEM não volta
       if (appState.mode === 'quiz') appState.questionJudged = true;
       else if (appState.mode === 'music') appState.songJudged = true;
+      if (appState.isTiebreak && appState.mode === 'quiz') {
+        // Desempate: quem acerta ganha na hora; quem erra perde na hora
+        // (o outro jogador vence). Vale mesmo com 0 x 0, quando o placar
+        // não desempataria sozinho porque o ERROU não negativiza.
+        appState.tiebreakWinner = isCorrect ? p : (p === 1 ? 2 : 1);
+      }
       appState.lastJudge = { player: p, correct: isCorrect, at: Date.now() };
       /* Última pergunta que conta julgada: o pódio aparece sozinho depois
          do flash de ACERTOU/ERROU (2,5s), sem precisar apertar mais nada */
@@ -2076,6 +2101,57 @@ Prata`;
       playMusicFromBank(0);
     }
 
+    /* DESEMPATE: quando o jogo termina empatado, sorteia uma pergunta
+       nova do banco (fora as já jogadas na rodada e as já sorteadas no
+       desempate) e mostra como pergunta de desempate. Quem acertar ganha;
+       quem errar perde. Sem resposta, pular sorteia outra pergunta. */
+    function startTiebreak() {
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'START_TIEBREAK' });
+        return;
+      }
+      if (appState.mode !== 'victory') {
+        showToast('O desempate só aparece quando o jogo termina empatado.', 'info');
+        return;
+      }
+      if (appState.players[1].score !== appState.players[2].score || appState.tiebreakWinner) {
+        showToast('Não houve empate — o desempate não é necessário.', 'info');
+        return;
+      }
+      const bank = Array.isArray(appState.questions) ? appState.questions : [];
+      if (!bank.length) {
+        showToast('Cadastre perguntas primeiro na aba Editar Perguntas!', 'error');
+        return;
+      }
+      // Perguntas já jogadas não entram no sorteio (rodada sorteada ou,
+      // sem sorteio, as perguntas até a atual, na ordem do banco).
+      if (Array.isArray(appState.roundQuestions) && appState.roundQuestions.length) {
+        appState.tiebreakExclude = appState.roundQuestions.map(q => bank.indexOf(q)).filter(i => i >= 0);
+      } else {
+        appState.tiebreakExclude = bank.map((_, i) => i).filter(i => i <= appState.currentQuestionIndex);
+      }
+      appState.tiebreakUsed = [];
+      appState.tiebreakWinner = null;
+      if (drawTiebreakQuestion()) {
+        showToast('⚡ Desempate! Quem acertar ganha, quem errar perde!', 'info');
+      }
+    }
+    function drawTiebreakQuestion() {
+      const bank = Array.isArray(appState.questions) ? appState.questions : [];
+      if (!bank.length) return false;
+      const used = new Set([...(appState.tiebreakExclude || []), ...(appState.tiebreakUsed || [])]);
+      let candidates = bank.map((_, i) => i).filter(i => !used.has(i));
+      if (!candidates.length) candidates = bank.map((_, i) => i); // banco esgotado: pode repetir
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      appState.tiebreakUsed = [...(appState.tiebreakUsed || []), pick];
+      appState.roundQuestions = [bank[pick]];
+      appState.skippedQuiz = [];
+      appState.currentQuestionIndex = 0;
+      appState.isTiebreak = true;
+      startOrShowCurrentQuestion(); // mostra a pergunta de desempate na TV
+      return true;
+    }
+
     function startOrShowCurrentQuestion() {
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'SHOW_QUESTION' });
@@ -2120,6 +2196,12 @@ Prata`;
         return;
       }
       playSound('skip');
+      if (appState.isTiebreak) {
+        // Desempate sem resposta: sorteia outra pergunta de desempate.
+        if (!appState.questionJudged) { drawTiebreakQuestion(); return; }
+        finishGameShowVictory();
+        return;
+      }
       /* Pergunta pulada SEM resposta (ninguém foi julgado nela) não conta
          no total da rodada: sai da contagem e o pódio chega mais cedo. */
       if (!appState.questionJudged && !appState.skippedQuiz.includes(appState.currentQuestionIndex)) {
@@ -2144,6 +2226,7 @@ Prata`;
       stopTimer();
       pauseMusicRound(true);
       appState.mode = 'victory';
+      appState.isTiebreak = false; // o desempate acabou: o pódio mostra o vencedor
       appState.buzzedPlayer = null;
       playSound('victory');
       broadcastState();
@@ -2242,6 +2325,10 @@ Prata`;
         appState.skippedMusic = [];
         appState.questionJudged = false;
         appState.songJudged = false;
+        appState.isTiebreak = false;
+        appState.tiebreakWinner = null;
+        appState.tiebreakUsed = [];
+        appState.tiebreakExclude = [];
         renderAllUI();
         const pedido = { seq: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), enviadoEm: Date.now() };
         if (FB.db) FB.db.ref(GS_PATH + '/pedidos/resetarPlacar').set(pedido);
@@ -2265,6 +2352,10 @@ Prata`;
       appState.questionRevealed = false;
       appState.questionJudged = false;
       appState.songJudged = false;
+      appState.isTiebreak = false;
+      appState.tiebreakWinner = null;
+      appState.tiebreakUsed = [];
+      appState.tiebreakExclude = [];
       appState.lastJudge = null;
       appState.mode = 'lobby';
       broadcastState();
@@ -3122,7 +3213,7 @@ Prata`;
         counterBadge.textContent = `${appState.questions.length} perguntas carregadas`;
       } else if (appState.mode === 'quiz') {
         quizPanel.classList.remove('hidden');
-        modeBadge.textContent = '❓ QUIZ DE AUDITÓRIO';
+        modeBadge.textContent = appState.isTiebreak ? '⚡ DESEMPATE' : '❓ QUIZ DE AUDITÓRIO';
         renderQuizStage();
       } else if (appState.mode === 'music') {
         musicPanel.classList.remove('hidden');
@@ -3135,6 +3226,14 @@ Prata`;
         counterBadge.textContent = 'Fim de Jogo';
         renderVictoryStage();
       }
+
+      // Desempate: empate no pódio mostra o aviso na TV e o botão no
+      // celular do apresentador (some quando o desempate decide o vencedor)
+      const tied = appState.mode === 'victory' && appState.players[1].score === appState.players[2].score && !appState.tiebreakWinner;
+      const tieBoxTv = document.getElementById('victory-tiebreak-box');
+      if (tieBoxTv) tieBoxTv.classList.toggle('hidden', !tied);
+      const tieBoxPresenter = document.getElementById('presenter-tiebreak-box');
+      if (tieBoxPresenter) tieBoxPresenter.classList.toggle('hidden', !tied);
 
       // 4. Cola Secreta do Apresentador (sempre atualizada no celular)
       renderPresenterQuizPreview();
@@ -3197,7 +3296,7 @@ Prata`;
       const q = list[idx];
       if (!q) return;
 
-      document.getElementById('stage-question-counter').textContent = `Pergunta ${countablePosition(list, appState.skippedQuiz, idx)} de ${countableTotal(list, appState.skippedQuiz)}`;
+      document.getElementById('stage-question-counter').textContent = appState.isTiebreak ? `⚡ DESEMPATE ${appState.tiebreakUsed.length}` : `Pergunta ${countablePosition(list, appState.skippedQuiz, idx)} de ${countableTotal(list, appState.skippedQuiz)}`;
       document.getElementById('tv-question-text').textContent = q.question;
 
       const grid = document.getElementById('tv-options-grid');
@@ -3239,7 +3338,7 @@ Prata`;
         return;
       }
 
-      qProgress.textContent = `Pergunta ${countablePosition(list, appState.skippedQuiz, idx)} / ${countableTotal(list, appState.skippedQuiz)}` + (appState.skippedQuiz.length ? ` • ${appState.skippedQuiz.length} sem resposta` : '');
+      qProgress.textContent = appState.isTiebreak ? `⚡ Desempate ${appState.tiebreakUsed.length}` : `Pergunta ${countablePosition(list, appState.skippedQuiz, idx)} / ${countableTotal(list, appState.skippedQuiz)}` + (appState.skippedQuiz.length ? ` • ${appState.skippedQuiz.length} sem resposta` : '');
       qPreview.textContent = `(${idx + 1}) ${q.question}`;
       optPreview.innerHTML = '';
       const letters = ['A', 'B', 'C', 'D', 'E'];
@@ -3293,7 +3392,12 @@ Prata`;
       const title = document.getElementById('victory-winner-title');
       const sub = document.getElementById('victory-subtitle');
 
-      if (p1.score > p2.score) {
+      if (appState.tiebreakWinner) {
+        const w = appState.players[appState.tiebreakWinner];
+        const l = appState.players[appState.tiebreakWinner === 1 ? 2 : 1];
+        title.textContent = `CAMPEÃO: ${w.avatar} ${w.name.toUpperCase()}!`;
+        sub.textContent = `Venceu no desempate! (${w.score} x ${l.score})`;
+      } else if (p1.score > p2.score) {
         title.textContent = `CAMPEÃO: ${p1.avatar} ${p1.name.toUpperCase()}!`;
         sub.textContent = `Venceu com ${p1.score} pontos contra ${p2.score} pontos!`;
       } else if (p2.score > p1.score) {
