@@ -429,7 +429,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="Show do Auditório"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 21:29</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 21:36</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -936,7 +936,7 @@
                   <button onclick="adjustScore(1, 100)" class="bg-emerald-900/80 hover:bg-emerald-800 text-white font-black py-2 rounded-lg text-xs">+100</button>
                 </div>
                 <div class="flex gap-2 mt-2">
-                  <input id="input-p1-score" type="number" min="0" placeholder="Total exato" class="flex-1 min-w-0 bg-black/60 border border-red-500/50 rounded-xl px-3 py-2 text-white font-bold text-sm" />
+                  <input id="input-p1-score" type="number" placeholder="Total exato" class="flex-1 min-w-0 bg-black/60 border border-red-500/50 rounded-xl px-3 py-2 text-white font-bold text-sm" />
                   <button onclick="setScoreExact(1)" class="bg-red-700 hover:bg-red-600 text-white font-black px-3 py-2 rounded-xl text-xs">Definir</button>
                 </div>
               </div>
@@ -974,7 +974,7 @@
                   <button onclick="adjustScore(2, 100)" class="bg-emerald-900/80 hover:bg-emerald-800 text-white font-black py-2 rounded-lg text-xs">+100</button>
                 </div>
                 <div class="flex gap-2 mt-2">
-                  <input id="input-p2-score" type="number" min="0" placeholder="Total exato" class="flex-1 min-w-0 bg-black/60 border border-blue-500/50 rounded-xl px-3 py-2 text-white font-bold text-sm" />
+                  <input id="input-p2-score" type="number" placeholder="Total exato" class="flex-1 min-w-0 bg-black/60 border border-blue-500/50 rounded-xl px-3 py-2 text-white font-bold text-sm" />
                   <button onclick="setScoreExact(2)" class="bg-blue-700 hover:bg-blue-600 text-white font-black px-3 py-2 rounded-xl text-xs">Definir</button>
                 </div>
               </div>
@@ -1776,10 +1776,10 @@ Prata`;
             const oldScore = appState.players[cmd.jogador].score || 0;
             let flashDelta = 0;
             if (typeof cmd.pontos === 'number') {
-              appState.players[cmd.jogador].score = Math.max(0, cmd.pontos);
+              appState.players[cmd.jogador].score = cmd.pontos;
               flashDelta = appState.players[cmd.jogador].score - oldScore;
             } else if (typeof cmd.delta === 'number') {
-              appState.players[cmd.jogador].score = Math.max(0, (appState.players[cmd.jogador].score || 0) + cmd.delta);
+              appState.players[cmd.jogador].score = (appState.players[cmd.jogador].score || 0) + cmd.delta;
               flashDelta = cmd.delta; // mostra o que foi tocado, igual ao ERROU! -50
             }
             // O flash AJUSTE! -100/+50 aparece na TV e no celular (igual ao
@@ -1970,7 +1970,7 @@ Prata`;
           revealMusicOnTv();
         }
       } else {
-        appState.players[p].score = Math.max(0, appState.players[p].score - 50);
+        appState.players[p].score = appState.players[p].score - 50; // o placar pode ficar negativo (igual ao ajuste manual)
         playSound('wrong');
         showToast(`❌ ${appState.players[p].name} ERROU! (-50 pts)`, 'error');
         appState.buzzedPlayer = null;
@@ -2438,7 +2438,7 @@ Prata`;
     function adjustScore(jogador, delta) {
       const p = appState.players[jogador];
       if (!p) return;
-      p.score = Math.max(0, (p.score || 0) + delta);
+      p.score = (p.score || 0) + delta; // o placar pode ficar negativo
       renderAllUI();
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'EDITAR_PONTOS', jogador, delta });
@@ -2453,7 +2453,7 @@ Prata`;
       const val = parseInt(input.value, 10);
       if (isNaN(val)) { showToast('Digite um número de pontos.', 'error'); return; }
       const old = appState.players[jogador].score || 0;
-      const novo = Math.max(0, val);
+      const novo = val; // o placar pode ficar negativo
       appState.players[jogador].score = novo;
       renderAllUI();
       if (appState.role === 'presenter') {
