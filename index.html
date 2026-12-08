@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SHOW DO AUDITÓRIO - TV & Palco (Firebase + ESP32)</title>
+  <title>GAME SHOW - TV & Palco (Firebase + ESP32)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Firebase Realtime Database (projeto golagolwl — mesmo do Gol a Gol) -->
@@ -235,7 +235,7 @@
       <div class="wl-logo-bg w-20 h-20 sm:w-24 sm:h-24 rounded-3xl mx-auto shadow-2xl border-2 border-yellow-400/40"></div>
 
       <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 drop-shadow-[0_5px_25px_rgba(234,179,8,0.4)]">
-        SHOW DO AUDITÓRIO
+        GAME SHOW
       </h1>
       <p class="text-purple-200 text-sm sm:text-lg max-w-2xl mx-auto">
         Quiz Interativo &amp; Qual é a Música com distorção ao vivo. Conecte a TV ao celular do apresentador pelo Firebase e use os botões físicos da ESP32 por Wi-Fi!
@@ -427,9 +427,9 @@
         <!-- Barra Superior do Palco: Modo Atual + Timer Gigante -->
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-purple-700/40 pb-4">
           <div class="flex items-center gap-3">
-            <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="Show do Auditório"></div>
+            <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 21:36</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 21:40</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -474,7 +474,7 @@
 
           <!-- 1. ESTADO ESPERA / LOBBY NO PALCO -->
           <div id="stage-lobby-panel" class="text-center space-y-5 py-4">
-            <h2 class="text-2xl sm:text-4xl font-black text-yellow-300">Bem-vindos ao Show do Auditório!</h2>
+            <h2 class="text-2xl sm:text-4xl font-black text-yellow-300">Bem-vindos ao GAME SHOW!</h2>
             <p class="text-sm sm:text-lg text-purple-200 max-w-2xl mx-auto">
               Cadastre os jogadores, carregue as perguntas ou músicas no painel do apresentador e aperte os botões físicos para testar!
             </p>
@@ -563,7 +563,7 @@
               CAMPEÃO: JOGADOR 1!
             </h2>
             <p id="victory-subtitle" class="text-base sm:text-xl text-purple-200 font-bold">
-              Parabéns pela vitória espetacular no Show do Auditório!
+              Parabéns pela vitória espetacular no GAME SHOW!
             </p>
             <div id="victory-tiebreak-box" class="hidden bg-yellow-500/20 border-2 border-yellow-400 rounded-2xl p-4">
               <div class="text-2xl sm:text-3xl font-black text-yellow-300 animate-pulse">⚡ DEU EMPATE!</div>
