@@ -429,7 +429,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="Show do Auditório"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 18:47</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 21:17</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -506,6 +506,11 @@
             <!-- Alternativas A, B, C, D -->
             <div id="tv-options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
               <!-- Preenchido via JS -->
+            </div>
+
+            <!-- Aviso: botões só valem depois do APERTEM! -->
+            <div id="tv-buzz-hint" class="hidden text-center text-sm sm:text-base font-bold text-yellow-200/90 bg-black/40 border border-yellow-400/40 rounded-2xl px-4 py-2">
+              ⏳ Os botões só funcionam quando o tempo acabar e aparecer APERTEM!
             </div>
           </div>
 
@@ -1880,6 +1885,14 @@ Prata`;
       // Resposta já revelada: a pergunta acabou, ninguém mais aperta o botão nela!
       if (appState.mode === 'quiz' && appState.questionRevealed) {
         showToast('A resposta já foi revelada!', 'info');
+        return;
+      }
+
+      // No quiz, o botão só vale depois que o timer acabar e aparecer o
+      // APERTEM! Enquanto a contagem está rolando, o aperto é ignorado
+      // (o jogador pode apertar de novo quando o APERTEM aparecer).
+      // Na música, pode apertar a qualquer hora.
+      if (appState.mode === 'quiz' && appState.timeLeft > 0) {
         return;
       }
 
@@ -3298,6 +3311,10 @@ Prata`;
 
       document.getElementById('stage-question-counter').textContent = appState.isTiebreak ? `⚡ DESEMPATE ${appState.tiebreakUsed.length}` : `Pergunta ${countablePosition(list, appState.skippedQuiz, idx)} de ${countableTotal(list, appState.skippedQuiz)}`;
       document.getElementById('tv-question-text').textContent = q.question;
+
+      // Aviso na TV enquanto o timer conta: os botões só valem no APERTEM!
+      const buzzHint = document.getElementById('tv-buzz-hint');
+      if (buzzHint) buzzHint.classList.toggle('hidden', !(appState.timeLeft > 0 && !appState.buzzedPlayer && !appState.questionRevealed));
 
       const grid = document.getElementById('tv-options-grid');
       grid.innerHTML = '';
