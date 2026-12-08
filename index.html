@@ -429,7 +429,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="Show do Auditório"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 21:17</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 21:29</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -1098,6 +1098,7 @@ Prata`;
       lockedOutPlayer: null, // Jogador que já errou na rodada atual
       lastBuzzedPlayer: null, // último jogador que apertou (para o "Passar" funcionar mesmo depois de ERROU)
       lastJudge: null, // último julgamento {player, correct, at} — mostra o flash ACERTOU/ERROU
+      lastScoreEdit: null, // último ajuste manual de pontos {jogador, delta, at} — mostra o flash AJUSTE! -100/+50
       turnViaPass: false, // true quando a vez foi passada (não apertada) — muda o texto do aviso central
       timerDuration: 20,
       timeLeft: 20,
@@ -1159,6 +1160,7 @@ Prata`;
     let lastShownBuzz = null; // último jogador cujo flash já foi mostrado
     let buzzFlashTimeout = null;
     let lastShownJudgeAt = null; // último julgamento cujo flash já foi mostrado
+    let lastShownScoreEditAt = null; // último ajuste de pontos cujo flash já foi mostrado
     let judgeFlashTimeout = null;
 
     function initFirebase() {
@@ -1771,8 +1773,18 @@ Prata`;
           break;
         case 'EDITAR_PONTOS':
           if (cmd.jogador && appState.players[cmd.jogador]) {
-            if (typeof cmd.pontos === 'number') appState.players[cmd.jogador].score = Math.max(0, cmd.pontos);
-            else if (typeof cmd.delta === 'number') appState.players[cmd.jogador].score = Math.max(0, (appState.players[cmd.jogador].score || 0) + cmd.delta);
+            const oldScore = appState.players[cmd.jogador].score || 0;
+            let flashDelta = 0;
+            if (typeof cmd.pontos === 'number') {
+              appState.players[cmd.jogador].score = Math.max(0, cmd.pontos);
+              flashDelta = appState.players[cmd.jogador].score - oldScore;
+            } else if (typeof cmd.delta === 'number') {
+              appState.players[cmd.jogador].score = Math.max(0, (appState.players[cmd.jogador].score || 0) + cmd.delta);
+              flashDelta = cmd.delta; // mostra o que foi tocado, igual ao ERROU! -50
+            }
+            // O flash AJUSTE! -100/+50 aparece na TV e no celular (igual ao
+            // flash de ACERTOU/ERROU) — mostra o delta que o apresentador tocou.
+            flashScoreEdit(cmd.jogador, flashDelta);
             broadcastState();
             renderAllUI();
           }
@@ -2370,6 +2382,7 @@ Prata`;
       appState.tiebreakUsed = [];
       appState.tiebreakExclude = [];
       appState.lastJudge = null;
+      appState.lastScoreEdit = null;
       appState.mode = 'lobby';
       broadcastState();
       renderAllUI();
@@ -2415,6 +2428,13 @@ Prata`;
        errado (ex.: tirou 50 de quem devia ganhar 100). O celular mostra
        o valor novo na hora e a TV aplica ao vivo; precisa da TV aberta,
        como os botões de julgar. O placar nunca fica negativo. */
+    /* Flash do ajuste manual de pontos: mostra "AJUSTE! -100" ou
+       "AJUSTE! +50" no meio da tela (TV e celular), igual ao flash de
+       ACERTOU/ERROU — o delta fica visível para todo mundo. */
+    function flashScoreEdit(jogador, delta) {
+      if (!delta) return;
+      appState.lastScoreEdit = { jogador, delta, at: Date.now() };
+    }
     function adjustScore(jogador, delta) {
       const p = appState.players[jogador];
       if (!p) return;
@@ -2423,6 +2443,8 @@ Prata`;
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'EDITAR_PONTOS', jogador, delta });
       } else {
+        // A TV mostra o flash AJUSTE! -100/+50; o apresentador vê pela transmissão.
+        flashScoreEdit(jogador, delta);
         broadcastState();
       }
     }
@@ -2430,11 +2452,14 @@ Prata`;
       const input = document.getElementById(jogador === 1 ? 'input-p1-score' : 'input-p2-score');
       const val = parseInt(input.value, 10);
       if (isNaN(val)) { showToast('Digite um número de pontos.', 'error'); return; }
-      appState.players[jogador].score = Math.max(0, val);
+      const old = appState.players[jogador].score || 0;
+      const novo = Math.max(0, val);
+      appState.players[jogador].score = novo;
       renderAllUI();
       if (appState.role === 'presenter') {
-        sendActionToHost({ type: 'EDITAR_PONTOS', jogador, pontos: Math.max(0, val) });
+        sendActionToHost({ type: 'EDITAR_PONTOS', jogador, pontos: novo });
       } else {
+        flashScoreEdit(jogador, novo - old);
         broadcastState();
       }
     }
@@ -3180,6 +3205,30 @@ Prata`;
         judgeCard.style.animation = 'none';
         void judgeCard.offsetWidth;
         judgeCard.style.animation = '';
+        if (judgeFlashTimeout) clearTimeout(judgeFlashTimeout);
+        judgeFlashTimeout = setTimeout(() => judgeFlash.classList.add('hidden'), 2200);
+      }
+
+      // Flash rápido no meio da tela quando o apresentador ajusta pontos
+      // (AJUSTE! -100 / +50 — igual ao flash de ACERTOU/ERROU)
+      const se = appState.lastScoreEdit;
+      if (se && se.at !== lastShownScoreEditAt && Date.now() - se.at < 3000) {
+        lastShownScoreEditAt = se.at;
+        const pObj = appState.players[se.jogador];
+        document.getElementById('stage-judge-avatar').textContent = pObj.avatar;
+        document.getElementById('stage-judge-name').textContent = pObj.name;
+        const editAction = document.getElementById('stage-judge-action');
+        editAction.textContent = `AJUSTE! ${se.delta > 0 ? '+' : ''}${se.delta}`;
+        editAction.style.color = se.delta > 0 ? '#4ade80' : '#f87171';
+        const editCard = document.getElementById('stage-judge-card');
+        const editColor = se.jogador === 1 ? '#ef4444' : '#3b82f6';
+        editCard.style.borderColor = editColor;
+        editCard.style.boxShadow = `0 0 60px ${editColor}`;
+        judgeFlash.classList.remove('hidden');
+        // Reinicia a animação para o flash aparecer de novo a cada ajuste
+        editCard.style.animation = 'none';
+        void editCard.offsetWidth;
+        editCard.style.animation = '';
         if (judgeFlashTimeout) clearTimeout(judgeFlashTimeout);
         judgeFlashTimeout = setTimeout(() => judgeFlash.classList.add('hidden'), 2200);
       }
