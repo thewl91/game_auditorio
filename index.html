@@ -429,7 +429,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v07/12 21:40</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v09/12 07:28</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -707,6 +707,26 @@
             <button onclick="drawQuizRound(document.getElementById('quiz-round-size').value)" class="bg-purple-600 hover:bg-purple-500 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
               🎲 Sortear Rodada
             </button>
+            <span id="quiz-bank-count" class="text-[11px] text-purple-300"></span>
+          </div>
+
+          <!-- Modo Teste: passar as perguntas sem valer ponto -->
+          <div class="bg-black/60 border border-cyan-500/40 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase text-cyan-300">🧪 Testar Perguntas (não vale ponto):</span>
+              <span id="test-quiz-progress" class="text-xs font-bold text-purple-300">—</span>
+            </div>
+            <div id="test-quiz-question" class="text-base sm:text-lg font-black text-white">
+              Sorteie uma rodada ou cadastre perguntas para testar.
+            </div>
+            <div id="test-quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- Alternativas com destaque verde na resposta (R) -->
+            </div>
+            <div class="flex gap-2">
+              <button onclick="testQuizPrev()" class="bg-cyan-700 hover:bg-cyan-600 text-white font-black px-4 py-2.5 rounded-xl text-xs shadow">◀️ Anterior</button>
+              <button onclick="testQuizNext()" class="bg-cyan-700 hover:bg-cyan-600 text-white font-black px-4 py-2.5 rounded-xl text-xs shadow">Próxima ▶️</button>
+            </div>
+            <p class="text-[11px] text-purple-300">Só para revisar as perguntas que vão passar, na ordem da rodada sorteada (ou do banco inteiro). Não aparece na TV, não vale ponto e não muda a rodada.</p>
           </div>
 
           <!-- Botões de Ação do Apresentador para o Quiz -->
@@ -1120,6 +1140,7 @@ Prata`;
       quizRoundSize: 0, // 0 = todas as perguntas do banco, na ordem; >0 = sorteia N
       musicRoundSize: 0, // 0 = todas as músicas da lista, na ordem; >0 = sorteia N
       roundQuestions: null, // perguntas sorteadas da rodada atual (null = banco inteiro)
+      lastQuizRoundIndices: [], // índices do banco na última rodada sorteada (o próximo sorteio prefere as demais)
       roundMusic: null, // músicas sorteadas da rodada atual (null = lista inteira)
       skippedQuiz: [], // índices da lista ativa pulados SEM resposta (não contam no total)
       skippedMusic: [], // índices da lista ativa de músicas pulados SEM resposta
@@ -1470,6 +1491,7 @@ Prata`;
       appState.currentQuestionIndex = 0;
       appState.questionRevealed = false;
       appState.roundQuestions = null;
+      appState.lastQuizRoundIndices = [];
       appState.quizRoundSize = 0;
       appState.mode = 'lobby';
       updateParsedCountBadge();
@@ -1792,6 +1814,7 @@ Prata`;
         case 'UPDATE_QUESTIONS':
           appState.questions = cmd.questions;
           appState.roundQuestions = null; // banco mudou: a rodada sorteada não vale mais
+          appState.lastQuizRoundIndices = [];
           appState.skippedQuiz = []; // índices das puladas se referiam à lista antiga
           appState.questionJudged = false;
           appState.currentQuestionIndex = 0;
@@ -2091,10 +2114,21 @@ Prata`;
       appState.questionJudged = false;
       if (n <= 0) {
         appState.roundQuestions = null;
+        appState.lastQuizRoundIndices = bank.map((_, i) => i); // "Todas" jogou o banco inteiro
         appState.currentQuestionIndex = 0;
         showToast('Rodada com todas as perguntas, na ordem do banco.', 'info');
       } else {
-        appState.roundQuestions = shuffleCopy(bank).slice(0, Math.min(n, bank.length));
+        // Evita repetir as perguntas da rodada anterior quando houver
+        // perguntas novas no banco: sorteia primeiro entre as que não
+        // jogaram na última rodada e completa com as demais, se precisar.
+        const prev = new Set(Array.isArray(appState.lastQuizRoundIndices) ? appState.lastQuizRoundIndices : []);
+        const freshIdx = shuffleCopy(bank.map((_, i) => i).filter(i => !prev.has(i)));
+        const usedIdx = shuffleCopy(bank.map((_, i) => i).filter(i => prev.has(i)));
+        const take = Math.min(n, bank.length);
+        const picked = freshIdx.slice(0, take);
+        if (picked.length < take) picked.push(...usedIdx.slice(0, take - picked.length));
+        appState.lastQuizRoundIndices = picked.slice();
+        appState.roundQuestions = picked.map(i => bank[i]);
         appState.currentQuestionIndex = 0;
         showToast(`🎲 Rodada sorteada: ${appState.roundQuestions.length} pergunta(s) de ${bank.length}!`, 'success');
       }
@@ -2367,6 +2401,7 @@ Prata`;
       appState.players[2].score = 0;
       appState.currentQuestionIndex = 0;
       appState.roundQuestions = null; // nova partida: sorteia de novo
+      appState.lastQuizRoundIndices = [];
       appState.roundMusic = null;
       appState.skippedQuiz = [];
       appState.skippedMusic = [];
@@ -3299,11 +3334,14 @@ Prata`;
 
       // 4. Cola Secreta do Apresentador (sempre atualizada no celular)
       renderPresenterQuizPreview();
+      renderTestQuiz(); // modo teste: passar as perguntas sem valer ponto
 
       // 5. Lista de músicas (aba Qual é a Música)
       renderMusicBank();
 
       // 6. Campos "por rodada" do apresentador (sincronizam com o sorteio atual)
+      const quizBankCount = document.getElementById('quiz-bank-count');
+      if (quizBankCount) quizBankCount.textContent = `Banco: ${appState.questions.length} pergunta(s) — a rodada sorteia no máximo o total do banco.`;
       const quizRoundInput = document.getElementById('quiz-round-size');
       if (quizRoundInput && document.activeElement !== quizRoundInput) quizRoundInput.value = appState.quizRoundSize ? String(appState.quizRoundSize) : '';
       const musicRoundInput = document.getElementById('music-round-size');
@@ -3424,6 +3462,51 @@ Prata`;
         optPreview.appendChild(div);
       });
     }
+
+    /* MODO TESTE (ensaio): passar as perguntas sem valer ponto.
+       Só no celular do apresentador, não aparece na TV, não mexe no
+       placar nem na rodada — é só para revisar as perguntas que vão
+       passar, na mesma ordem da rodada sorteada (ou do banco). */
+    let testQuizIndex = 0;
+    let testQuizSig = '';
+    function renderTestQuiz() {
+      const qEl = document.getElementById('test-quiz-question');
+      if (!qEl) return;
+      const optEl = document.getElementById('test-quiz-options');
+      const progEl = document.getElementById('test-quiz-progress');
+      const list = activeQuestions();
+      const sig = list.length + '|' + (list[0] ? list[0].question : '');
+      if (sig !== testQuizSig) { testQuizSig = sig; testQuizIndex = 0; }
+      if (!list.length) {
+        progEl.textContent = '—';
+        qEl.textContent = 'Nenhuma pergunta cadastrada — adicione na aba Editar Perguntas.';
+        optEl.innerHTML = '';
+        return;
+      }
+      testQuizIndex = Math.max(0, Math.min(testQuizIndex, list.length - 1));
+      const q = list[testQuizIndex];
+      const origem = appState.roundQuestions ? 'Rodada sorteada' : 'Banco inteiro';
+      progEl.textContent = `Teste ${testQuizIndex + 1} de ${list.length} • ${origem}`;
+      qEl.textContent = `(${testQuizIndex + 1}) ${q.question}`;
+      optEl.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      q.options.forEach((opt, i) => {
+        const isCorrect = i === q.correctIndex;
+        const div = document.createElement('div');
+        div.className = `px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-between border ${
+          isCorrect
+            ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200'
+            : 'bg-gray-900/80 border-gray-700 text-gray-300'
+        }`;
+        div.innerHTML = `
+          <span><strong>${letters[i] || i + 1})</strong> ${escapeHtml(opt)}</span>
+          ${isCorrect ? '<span class="bg-emerald-500 text-black text-[10px] font-black px-2 py-0.5 rounded-md">CERTA (R)</span>' : ''}
+        `;
+        optEl.appendChild(div);
+      });
+    }
+    function testQuizPrev() { testQuizIndex--; renderTestQuiz(); }
+    function testQuizNext() { testQuizIndex++; renderTestQuiz(); }
 
     function renderMusicStage() {
       document.getElementById('music-current-name-presenter').textContent = `🎵 ${appState.music.title}`;
