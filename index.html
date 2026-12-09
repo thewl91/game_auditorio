@@ -444,7 +444,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v09/12 08:35</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v09/12 08:47</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -671,6 +671,7 @@
           <div class="text-2xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600">GAME SHOW</div>
           <p class="text-xs text-purple-200 font-bold">🎪 Tela de espera — organize o jogo nas abas abaixo (jogadores, sorteio da rodada) e toque em Começar quando estiver pronto.</p>
           <button onclick="startOrShowCurrentQuestion()" class="gold-gradient text-black font-black py-3.5 px-8 rounded-2xl text-base shadow-xl hover:brightness-110 active:scale-95 transition">▶️ COMEÇAR O JOGO</button>
+          <div id="presenter-countdown-chip" class="hidden bg-yellow-500/20 border border-yellow-400/60 rounded-xl px-3 py-2 text-sm font-black text-yellow-300">⏳ O jogo começa em <span id="presenter-countdown-number">5</span>...</div>
         </div>
 
         <!-- =============================================================== -->
@@ -791,6 +792,8 @@
             <div class="flex items-center gap-2">
               <span class="text-xs font-bold text-purple-200">⏱️ Tempo do Timer:</span>
               <select id="timer-duration-select" onchange="updateTimerDuration(this.value)" class="bg-black/70 border border-purple-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300">
+                <option value="5">5 segundos</option>
+                <option value="8">8 segundos</option>
                 <option value="10">10 segundos</option>
                 <option value="15">15 segundos</option>
                 <option value="20" selected>20 segundos</option>
@@ -1193,6 +1196,7 @@ Prata`;
 
     let timerInterval = null;
     let countdownInterval = null;
+    let countdownDeadline = null;
     let stutterInterval = null;
 
     // =========================================================================
@@ -2294,26 +2298,33 @@ Prata`;
       showCurrentQuestion();
     }
 
-    /* Contagem regressiva de 5s (TV + celular) e depois mostra a pergunta. */
+    /* Contagem regressiva de 5s (TV + celular) e depois mostra a pergunta.
+       Usa um prazo fixo: se a aba da TV dormir e acordar atrasada, a
+       contagem termina na hora em vez de ficar travada no 1. */
     function startGameCountdown() {
       stopCountdown();
+      countdownDeadline = Date.now() + 5000;
       appState.countdown = 5;
       broadcastState();
       renderAllUI();
       countdownInterval = setInterval(() => {
-        appState.countdown -= 1;
-        if (appState.countdown <= 0) {
+        const remaining = Math.ceil((countdownDeadline - Date.now()) / 1000);
+        if (remaining <= 0) {
           stopCountdown();
           showCurrentQuestion();
           return;
         }
-        broadcastState();
-        renderAllUI();
-      }, 1000);
+        if (remaining !== appState.countdown) {
+          appState.countdown = remaining;
+          broadcastState();
+          renderAllUI();
+        }
+      }, 250);
     }
 
     function stopCountdown() {
       if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+      countdownDeadline = null;
       appState.countdown = null;
     }
 
@@ -3431,11 +3442,17 @@ Prata`;
       const tieBoxPresenter = document.getElementById('presenter-tiebreak-box');
       if (tieBoxPresenter) tieBoxPresenter.classList.toggle('hidden', !tied);
 
-      // Contagem regressiva de 5s ao começar o jogo (TV e celular)
+      // Contagem regressiva de 5s ao começar o jogo: tela cheia só na TV
+      // (no celular do apresentador ela travava a tela) — no celular
+      // aparece só um aviso pequeno no cartão inicial, sem bloquear nada.
       const cdOverlay = document.getElementById('stage-countdown-overlay');
-      if (cdOverlay) cdOverlay.classList.toggle('hidden', appState.countdown == null);
+      if (cdOverlay) cdOverlay.classList.toggle('hidden', appState.countdown == null || appState.role === 'presenter');
       const cdNumber = document.getElementById('stage-countdown-number');
       if (cdNumber && appState.countdown != null) cdNumber.textContent = String(appState.countdown);
+      const cdChip = document.getElementById('presenter-countdown-chip');
+      if (cdChip) cdChip.classList.toggle('hidden', appState.countdown == null);
+      const cdChipNum = document.getElementById('presenter-countdown-number');
+      if (cdChipNum && appState.countdown != null) cdChipNum.textContent = String(appState.countdown);
 
       // Tela inicial do apresentador: só aparece na espera (lobby)
       const homeCard = document.getElementById('presenter-home-card');
@@ -3455,6 +3472,9 @@ Prata`;
       if (quizRoundInput && document.activeElement !== quizRoundInput) quizRoundInput.value = appState.quizRoundSize ? String(appState.quizRoundSize) : '';
       const musicRoundInput = document.getElementById('music-round-size');
       if (musicRoundInput && document.activeElement !== musicRoundInput) musicRoundInput.value = appState.musicRoundSize ? String(appState.musicRoundSize) : '';
+      /* Tempo do timer: o seletor acompanha o valor valendo no jogo */
+      const timerSelect = document.getElementById('timer-duration-select');
+      if (timerSelect && document.activeElement !== timerSelect) timerSelect.value = String(appState.timerDuration);
       /* Atalhos do total por rodada: destaca o total da rodada atual */
       document.querySelectorAll('[data-quiz-round]').forEach((btn) => {
         btn.dataset.active = String((parseInt(btn.dataset.quizRound, 10) || 0) === (appState.quizRoundSize || 0));
