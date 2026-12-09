@@ -102,9 +102,11 @@ void loop() {
   wm.startWebPortal();
   wm.process();
 
-  // Se o Wi-Fi cair, tenta reconectar sozinho.
+  // Se o Wi-Fi cair, tenta reconectar sozinho — mas sem pressa e nunca
+  // enquanto alguém estiver usando o portal (a tentativa de reconectar
+  // mexe no rádio e pode derrubar quem está na rede GameShow-ESP32).
   if (WiFi.status() != WL_CONNECTED) {
-    if (millis() - ultimoAvisoWifi > 5000) {
+    if (millis() - ultimoAvisoWifi > 60000 && WiFi.softAPgetStationNum() == 0) {
       ultimoAvisoWifi = millis();
       Serial.println("Wi-Fi caiu. Tentando reconectar...");
       WiFi.reconnect();
