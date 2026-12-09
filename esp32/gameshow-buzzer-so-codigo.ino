@@ -74,6 +74,21 @@ void setup() {
   Serial.println(WiFi.localIP());
   Serial.println("Botões prontos: GPIO 14 = Jogador 1 | GPIO 27 = Jogador 2");
   piscarLed(2, 150);
+
+  // PORTAL SEMPRE NO AR: a rede "GameShow-ESP32" fica ligada junto com
+  // o Wi-Fi da casa, e a página de trocar o Wi-Fi fica sempre
+  // disponível em http://192.168.4.1 — sem precisar segurar o BOOT.
+  // Quando salvar uma rede nova no portal, a placa reinicia sozinha.
+  wm.setSaveConfigCallback([]() {
+    Serial.println("Nova rede Wi-Fi salva! Reiniciando para conectar...");
+    delay(1000);
+    ESP.restart();
+  });
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP(AP_NOME);
+  wm.setConfigPortalTimeout(0); // portal permanente: sem limite de tempo
+  wm.startWebPortal();
+  Serial.println("Portal Wi-Fi sempre no ar: rede GameShow-ESP32 em http://192.168.4.1");
 }
 
 void loop() {
@@ -81,6 +96,11 @@ void loop() {
   // sem Wi-Fi que ele é necessário), por isso é checado antes de
   // qualquer teste de conexão.
   verificarResetWifi();   // segurar BOOT 5 s apaga a rede salva
+
+  // Portal de Wi-Fi sempre no ar: atende a página de trocar o Wi-Fi
+  // e religa o portal se ele tiver fechado.
+  wm.startWebPortal();
+  wm.process();
 
   // Se o Wi-Fi cair, tenta reconectar sozinho.
   if (WiFi.status() != WL_CONNECTED) {
