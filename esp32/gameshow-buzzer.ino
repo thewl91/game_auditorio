@@ -132,6 +132,11 @@ void setup() {
 }
 
 void loop() {
+  // O reset de Wi-Fi tem que funcionar mesmo sem conexão (é justamente
+  // sem Wi-Fi que ele é necessário), por isso é checado antes de
+  // qualquer teste de conexão.
+  verificarResetWifi();   // segurar BOOT 5 s apaga a rede salva
+
   // Se o Wi-Fi cair, tenta reconectar sozinho.
   if (WiFi.status() != WL_CONNECTED) {
     if (millis() - ultimoAvisoWifi > 5000) {
@@ -143,7 +148,6 @@ void loop() {
     return;
   }
 
-  verificarResetWifi();   // segurar BOOT 5 s apaga a rede salva
   verificarBotoes();      // lê os 2 botões com debounce e envia o aperto
   delay(5);
 }
@@ -225,6 +229,7 @@ void verificarResetWifi() {
     if (bootPressionadoDesde == 0) bootPressionadoDesde = millis();
     if (millis() - bootPressionadoDesde >= BOOT_HOLD_MS) {
       Serial.println("Apagando Wi-Fi salvo e reiniciando...");
+      WiFi.disconnect(true); // apaga a rede salva da memória (NVS)
       wm.resetSettings();
       delay(500);
       ESP.restart();
