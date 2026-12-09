@@ -429,7 +429,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v09/12 07:28</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v09/12 08:30</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -472,12 +472,17 @@
             <div class="text-3xl sm:text-5xl font-black text-yellow-300 mt-1">APERTEM OS BOTÕES!</div>
           </div>
 
-          <!-- 1. ESTADO ESPERA / LOBBY NO PALCO -->
-          <div id="stage-lobby-panel" class="text-center space-y-5 py-4">
-            <h2 class="text-2xl sm:text-4xl font-black text-yellow-300">Bem-vindos ao GAME SHOW!</h2>
-            <p class="text-sm sm:text-lg text-purple-200 max-w-2xl mx-auto">
-              Cadastre os jogadores, carregue as perguntas ou músicas no painel do apresentador e aperte os botões físicos para testar!
+          <!-- 1. ESTADO ESPERA / LOBBY NO PALCO — tela inicial com a logo -->
+          <div id="stage-lobby-panel" class="text-center space-y-4 py-2">
+            <div class="wl-logo-bg w-24 h-24 sm:w-28 sm:h-28 rounded-3xl mx-auto shadow-2xl border-2 border-yellow-400/40"></div>
+            <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 drop-shadow-[0_5px_25px_rgba(234,179,8,0.4)]">GAME SHOW</h1>
+            <h2 class="text-xl sm:text-2xl font-black text-yellow-300">Bem-vindos!</h2>
+            <p class="text-sm sm:text-base text-purple-200 max-w-2xl mx-auto">
+              🎪 Tela de espera — o apresentador organiza o jogo (jogadores, sorteio das perguntas) e toca em Começar quando estiver pronto.
             </p>
+            <div>
+              <button onclick="startOrShowCurrentQuestion()" class="gold-gradient text-black font-black py-3.5 px-8 rounded-2xl text-base sm:text-lg shadow-xl hover:brightness-110 active:scale-95 transition">▶️ COMEÇAR O JOGO</button>
+            </div>
             <!-- Mini QR Code direto no Lobby da TV -->
             <div id="lobby-qr-box" class="inline-flex flex-col items-center bg-white/95 text-black p-4 rounded-2xl shadow-xl">
               <div id="lobby-qrcode"></div>
@@ -580,6 +585,10 @@
                 <div id="final-p2-score" class="text-3xl sm:text-4xl font-black text-yellow-300">0 pts</div>
               </div>
             </div>
+            <div class="pt-2">
+              <button onclick="resetFullGame()" class="gold-gradient text-black font-black py-3.5 px-8 rounded-2xl text-base sm:text-lg shadow-xl hover:brightness-110 active:scale-95 transition">🏠 Voltar para a Tela Inicial</button>
+              <p class="text-xs text-purple-300 font-bold mt-2">Volta para a tela de espera — o apresentador organiza o próximo jogo.</p>
+            </div>
           </div>
 
         </div>
@@ -639,6 +648,14 @@
           <button onclick="toggleButtonTest(true)" class="px-3 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white hover:bg-emerald-500 transition whitespace-nowrap">
             🧪 Testar Botões
           </button>
+        </div>
+
+        <!-- TELA INICIAL DO APRESENTADOR: só aparece na espera (lobby) -->
+        <div id="presenter-home-card" class="bg-black/60 border-2 border-yellow-400/60 rounded-2xl p-4 space-y-3 text-center">
+          <div class="wl-logo-bg w-16 h-16 rounded-2xl mx-auto shadow-xl border border-yellow-400/40"></div>
+          <div class="text-2xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600">GAME SHOW</div>
+          <p class="text-xs text-purple-200 font-bold">🎪 Tela de espera — organize o jogo nas abas abaixo (jogadores, sorteio da rodada) e toque em Começar quando estiver pronto.</p>
+          <button onclick="startOrShowCurrentQuestion()" class="gold-gradient text-black font-black py-3.5 px-8 rounded-2xl text-base shadow-xl hover:brightness-110 active:scale-95 transition">▶️ COMEÇAR O JOGO</button>
         </div>
 
         <!-- =============================================================== -->
@@ -730,7 +747,7 @@
           </div>
 
           <!-- Botões de Ação do Apresentador para o Quiz -->
-          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-7 gap-2.5">
             <button onclick="startOrShowCurrentQuestion()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 px-3 rounded-2xl text-xs sm:text-sm shadow-lg transition">
               ▶️ Mostrar Pergunta
             </button>
@@ -748,6 +765,9 @@
             </button>
             <button onclick="finishGameShowVictory()" class="bg-purple-700 hover:bg-purple-600 text-white font-black py-3.5 px-3 rounded-2xl text-xs sm:text-sm shadow-lg transition">
               🏆 Encerrar &amp; Pódio
+            </button>
+            <button onclick="resetFullGame()" class="col-span-2 sm:col-span-1 bg-slate-700 hover:bg-slate-600 text-white font-black py-3.5 px-3 rounded-2xl text-xs sm:text-sm shadow-lg transition">
+              🏠 Tela Inicial
             </button>
           </div>
 
@@ -914,6 +934,9 @@
               </button>
               <button onclick="finishGameShowVictory()" class="bg-purple-700 hover:bg-purple-600 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
                 🏆 Encerrar &amp; Pódio
+              </button>
+              <button onclick="resetFullGame()" class="bg-slate-700 hover:bg-slate-600 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
+                🏠 Tela Inicial
               </button>
             </div>
           </div>
@@ -1529,6 +1552,7 @@ Prata`;
       appState.roomId = 'GAMESHOW';
       enterMainApp();
       generateRoomQrCodes(appState.roomId);
+      resetViewToLobbyOnOpen();
       broadcastState();
     }
 
@@ -1549,8 +1573,31 @@ Prata`;
       appState.roomId = 'GAMESHOW';
       enterMainApp();
       generateRoomQrCodes(appState.roomId);
+      resetViewToLobbyOnOpen();
       broadcastState();
       showToast('Modo Tela Única ativado! Você também pode escanear o QR Code no celular.', 'info');
+    }
+
+    /* Abrir a tela sempre cai na tela inicial (espera), com a logo:
+       o jogo só começa quando o apresentador toca em COMEÇAR. O que
+       estava salvo (jogadores, perguntas, placar, rodada) continua. */
+    function resetViewToLobbyOnOpen() {
+      stopTimer();
+      appState.mode = 'lobby';
+      appState.buzzedPlayer = null;
+      appState.lockedOutPlayer = null;
+      appState.lastBuzzedPlayer = null;
+      appState.turnViaPass = false;
+      appState.questionRevealed = false;
+      appState.questionJudged = false;
+      appState.songJudged = false;
+      appState.isTiebreak = false;
+      appState.tiebreakWinner = null;
+      appState.timeLeft = appState.timerDuration;
+      appState.timeupResolved = false;
+      appState.lastJudge = null;
+      appState.lastScoreEdit = null;
+      renderAllUI(); // mostra a tela de espera (logo) em vez das perguntas
     }
 
     function enterMainApp() {
@@ -3331,6 +3378,10 @@ Prata`;
       if (tieBoxTv) tieBoxTv.classList.toggle('hidden', !tied);
       const tieBoxPresenter = document.getElementById('presenter-tiebreak-box');
       if (tieBoxPresenter) tieBoxPresenter.classList.toggle('hidden', !tied);
+
+      // Tela inicial do apresentador: só aparece na espera (lobby)
+      const homeCard = document.getElementById('presenter-home-card');
+      if (homeCard) homeCard.classList.toggle('hidden', appState.mode !== 'lobby');
 
       // 4. Cola Secreta do Apresentador (sempre atualizada no celular)
       renderPresenterQuizPreview();
