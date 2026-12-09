@@ -445,7 +445,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v09/12 11:58</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v09/12 17:48</span>
             <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-black/60 border border-purple-500/60 rounded-lg px-2 py-1 text-[10px] font-bold text-yellow-300" title="Silencia só os sons de acertou, errou, empate e campeão — os sons do sistema e a música continuam">🔊 Sons do jogo: ON</button>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
@@ -1224,6 +1224,7 @@ Prata`;
     let comandoListenerPrimed = false; // primeira leitura do /comando só registra, não executa
     let lastResetPedidoSeq = ''; // último pedido de zerar placar já executado
     let lastPlayersPedidoSeq = ''; // último pedido de nomes já aplicado
+    let lastPerguntasPedidoSeq = ''; // último pedido de perguntas já aplicado
     let buttonTestOpen = false; // teste de botões aberto nesta tela
     let buttonTestCounts = { 1: 0, 2: 0 };
     let testListenerPrimed = false; // primeira leitura do /teste só registra
@@ -1372,6 +1373,29 @@ Prata`;
           broadcastState();
           renderAllUI();
         });
+
+        // Pedido de perguntas (banco importado): o apresentador importa e a
+        // TV aplica ao vivo se estiver aberta, ou quando abrir. Sem ele, um
+        // banco importado com a TV fechada se perdia (o comando único é
+        // ignorado na abertura e apagado pelo próximo comando) e o jogo
+        // voltava ao banco antigo a cada atualização.
+        FB.db.ref(GS_PATH + '/pedidos/perguntas').on('value', (snap) => {
+          const req = snap.val();
+          if (!req || !req.seq || req.seq === lastPerguntasPedidoSeq) return;
+          lastPerguntasPedidoSeq = req.seq;
+          if (appState.role === 'presenter') return;
+          if (!Array.isArray(req.questions)) return;
+          appState.questions = req.questions;
+          appState.roundQuestions = null; // banco mudou: a rodada sorteada não vale mais
+          appState.lastQuizRoundIndices = [];
+          appState.skippedQuiz = [];
+          appState.questionJudged = false;
+          appState.currentQuestionIndex = 0;
+          appState.questionRevealed = false;
+          saveQuestionsRawText(req.questions); // a TV guarda o banco novo no aparelho
+          broadcastState();
+          renderAllUI();
+        });
       } catch (e) {
         console.error('Firebase não iniciou:', e);
         updateConnectionPill('red', 'Firebase indisponível — modo local');
@@ -1495,6 +1519,26 @@ Prata`;
       return questions;
     }
 
+    // Salva o banco no aparelho do palco como texto (o mesmo formato da caixa
+    // de importação), para a TV não voltar ao banco antigo ao recarregar.
+    function saveQuestionsRawText(questions) {
+      try {
+        const letters = ['a', 'b', 'c', 'd', 'e'];
+        const lines = [];
+        (questions || []).forEach((q, i) => {
+          lines.push(`(${i + 1}) ${q.question}`);
+          (q.options || []).forEach((opt, j) => {
+            lines.push(`${letters[j] || (j + 1)}) ${opt}${j === q.correctIndex ? ' (R)' : ''}`);
+          });
+        });
+        const raw = lines.join('\n');
+        localStorage.setItem('show_auditorio_raw_questions', raw);
+        const ta = document.getElementById('questions-raw-textarea');
+        if (ta) ta.value = raw;
+        updateParsedCountBadge();
+      } catch (e) { /* sem salvar: o jogo continua com o banco da tela */ }
+    }
+
     function parseAndSaveQuestions() {
       const raw = document.getElementById('questions-raw-textarea').value;
       const parsed = parseQuestionsFromText(raw);
@@ -1510,7 +1554,22 @@ Prata`;
 
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'UPDATE_QUESTIONS', questions: parsed });
+        // Pedido persistente: se a TV estiver fechada, o comando único pode
+        // se perder antes dela abrir — o pedido fica guardado e a TV aplica
+        // quando abrir (igual a zerar o placar e salvar os jogadores).
+        if (FB.db) {
+          FB.db.ref(GS_PATH + '/pedidos/perguntas').set({
+            questions: parsed,
+            seq: 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+            enviadoEm: Date.now()
+          });
+        }
       } else {
+        // Mantém o pedido com o banco mais recente, para a TV não voltar ao
+        // banco antigo ao recarregar.
+        const seq = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        lastPerguntasPedidoSeq = seq; // não reaplicar o próprio pedido
+        if (FB.db) FB.db.ref(GS_PATH + '/pedidos/perguntas').set({ questions: parsed, seq, enviadoEm: Date.now() });
         broadcastState();
       }
       renderAllUI();
@@ -1547,7 +1606,9 @@ Prata`;
       updateParsedCountBadge();
       if (appState.role === 'presenter') {
         sendActionToHost({ type: 'UPDATE_QUESTIONS', questions: [], clearAll: true });
+        if (FB.db) FB.db.ref(GS_PATH + '/pedidos/perguntas').set(null); // não ressuscitar o banco apagado
       } else {
+        if (FB.db) FB.db.ref(GS_PATH + '/pedidos/perguntas').set(null);
         broadcastState();
       }
       renderAllUI();
@@ -1894,7 +1955,13 @@ Prata`;
           appState.questionJudged = false;
           appState.currentQuestionIndex = 0;
           appState.questionRevealed = false;
-          if (cmd.clearAll) appState.mode = 'lobby'; // apagar tudo volta a TV para o início
+          if (cmd.clearAll) {
+            appState.mode = 'lobby'; // apagar tudo volta a TV para o início
+            localStorage.removeItem('show_auditorio_raw_questions');
+            if (FB.db) FB.db.ref(GS_PATH + '/pedidos/perguntas').set(null);
+          } else {
+            saveQuestionsRawText(cmd.questions); // a TV guarda o banco novo no aparelho
+          }
           broadcastState();
           renderAllUI();
           break;
