@@ -387,6 +387,64 @@
       </div>
     </div>
 
+    <!-- CONFIGURAÇÕES DO APRESENTADOR: rodada e timer numa tela própria, fora da página principal -->
+    <div id="presenter-settings-overlay" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-2xl bg-purple-950/90 border border-yellow-500/40 rounded-3xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-sm font-extrabold uppercase text-yellow-300">⚙️ Configurações</span>
+          <button onclick="togglePresenterSettings(false)" class="bg-slate-700 hover:bg-slate-600 text-white font-black px-4 py-2.5 rounded-xl text-xs shadow">✖ Fechar</button>
+        </div>
+
+        <!-- Sorteio da rodada: quantas perguntas entram na partida -->
+        <div class="bg-purple-950/60 border border-purple-700/40 rounded-2xl p-4 space-y-2">
+          <span class="text-xs font-bold text-purple-200">🎲 Perguntas por rodada:</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex gap-1.5">
+              <button onclick="drawQuizRound(5)" data-quiz-round="5" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">5</button>
+              <button onclick="drawQuizRound(10)" data-quiz-round="10" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">10</button>
+              <button onclick="drawQuizRound(20)" data-quiz-round="20" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">20</button>
+              <button onclick="drawQuizRound(50)" data-quiz-round="50" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">50</button>
+              <button onclick="drawQuizRound(0)" data-quiz-round="0" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">Todas</button>
+            </div>
+            <span class="text-[11px] text-purple-300">ou outro total:</span>
+            <input id="quiz-round-size" type="number" min="0" step="1" placeholder="todas" class="w-20 bg-black/70 border border-purple-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300 text-center" />
+            <button onclick="drawQuizRound(document.getElementById('quiz-round-size').value)" class="bg-purple-600 hover:bg-purple-500 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
+              🎲 Sortear Rodada
+            </button>
+            <span id="quiz-bank-count" class="text-[11px] text-purple-300"></span>
+          </div>
+        </div>
+
+        <!-- Configuração de Tempo por Pergunta -->
+        <div class="bg-purple-950/60 border border-purple-700/40 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-purple-200">⏱️ Tempo do Timer:</span>
+            <select id="timer-duration-select" onchange="updateTimerDuration(this.value)" class="bg-black/70 border border-purple-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300">
+              <option value="5">5 segundos</option>
+              <option value="8">8 segundos</option>
+              <option value="10">10 segundos</option>
+              <option value="15">15 segundos</option>
+              <option value="20" selected>20 segundos</option>
+              <option value="30">30 segundos</option>
+              <option value="45">45 segundos</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="toggleTimerPause()" class="bg-gray-800 hover:bg-gray-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs">
+              ⏯️ Pausar/Retomar Timer
+            </button>
+            <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-gray-800 hover:bg-gray-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs" title="Silencia só os sons de acertou, errou, empate e campeão — os sons do sistema e a música continuam">
+              🔊 Sons do jogo: ON
+            </button>
+            <button onclick="resetFullGame()" class="bg-red-950 hover:bg-red-900 text-red-200 border border-red-700/50 font-bold px-3 py-1.5 rounded-xl text-xs">
+              🔄 Zerar Placar
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-purple-300">As configurações valem na hora, sem precisar salvar. Feche para voltar ao painel de julgamento.</p>
+      </div>
+    </div>
+
     <!-- FLASH RÁPIDO NO MEIO DA TELA: quem apertou primeiro (some sozinho) -->
     <div id="stage-buzz-flash" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
       <div id="stage-flash-card" class="text-center rounded-3xl px-8 py-6 sm:px-12 sm:py-8 border-4" style="background: rgba(0,0,0,0.88); animation: buzzFlashPop 2.2s ease forwards;">
@@ -467,7 +525,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 20:31</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 20:54</span>
             <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-black/60 border border-purple-500/60 rounded-lg px-2 py-1 text-[10px] font-bold text-yellow-300" title="Silencia só os sons de acertou, errou, empate e campeão — os sons do sistema e a música continuam">🔊 Sons do jogo: ON</button>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
@@ -687,6 +745,9 @@
           <button onclick="toggleButtonTest(true)" class="px-3 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white hover:bg-emerald-500 transition whitespace-nowrap">
             🧪 Testar Botões
           </button>
+          <button onclick="togglePresenterSettings(true)" class="px-3 py-2 rounded-xl text-xs font-black bg-slate-600 text-white hover:bg-slate-500 transition whitespace-nowrap">
+            ⚙️ Configurações
+          </button>
         </div>
 
         <!-- TELA INICIAL DO APRESENTADOR: só aparece na espera (lobby) -->
@@ -749,25 +810,11 @@
             </div>
           </div>
 
-          <!-- Sorteio da rodada: quantas perguntas entram na partida -->
-          <div class="flex flex-wrap items-center gap-2 bg-purple-950/60 border border-purple-700/40 rounded-2xl p-3">
-            <span class="text-xs font-bold text-purple-200">🎲 Perguntas por rodada:</span>
-            <div class="flex gap-1.5">
-              <button onclick="drawQuizRound(5)" data-quiz-round="5" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">5</button>
-              <button onclick="drawQuizRound(10)" data-quiz-round="10" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">10</button>
-              <button onclick="drawQuizRound(20)" data-quiz-round="20" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">20</button>
-              <button onclick="drawQuizRound(50)" data-quiz-round="50" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">50</button>
-              <button onclick="drawQuizRound(0)" data-quiz-round="0" class="preset-btn bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">Todas</button>
-            </div>
-            <span class="text-[11px] text-purple-300">ou outro total:</span>
-            <input id="quiz-round-size" type="number" min="0" step="1" placeholder="todas" class="w-20 bg-black/70 border border-purple-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300 text-center" />
-            <button onclick="drawQuizRound(document.getElementById('quiz-round-size').value)" class="bg-purple-600 hover:bg-purple-500 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
-              🎲 Sortear Rodada
-            </button>
+          <!-- Atalho do apresentador: as configurações (rodada e timer) ficam no botão ⚙️ Configurações, fora da tela principal -->
+          <div class="flex flex-wrap items-center gap-2">
             <button id="btn-open-quiz-test" onclick="toggleQuizTest(true)" class="bg-cyan-700 hover:bg-cyan-600 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
               🧪 Testar Perguntas
             </button>
-            <span id="quiz-bank-count" class="text-[11px] text-purple-300"></span>
           </div>
 
           <!-- Botões de Ação do Apresentador para o Quiz -->
@@ -795,32 +842,6 @@
             </button>
           </div>
 
-          <!-- Configuração rápida de Tempo por Pergunta -->
-          <div class="flex flex-wrap items-center justify-between gap-3 bg-purple-950/60 border border-purple-700/40 rounded-2xl p-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-purple-200">⏱️ Tempo do Timer:</span>
-              <select id="timer-duration-select" onchange="updateTimerDuration(this.value)" class="bg-black/70 border border-purple-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300">
-                <option value="5">5 segundos</option>
-                <option value="8">8 segundos</option>
-                <option value="10">10 segundos</option>
-                <option value="15">15 segundos</option>
-                <option value="20" selected>20 segundos</option>
-                <option value="30">30 segundos</option>
-                <option value="45">45 segundos</option>
-              </select>
-            </div>
-            <div class="flex gap-2">
-              <button onclick="toggleTimerPause()" class="bg-gray-800 hover:bg-gray-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs">
-                ⏯️ Pausar/Retomar Timer
-              </button>
-              <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-gray-800 hover:bg-gray-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs" title="Silencia só os sons de acertou, errou, empate e campeão — os sons do sistema e a música continuam">
-                🔊 Sons do jogo: ON
-              </button>
-              <button onclick="resetFullGame()" class="bg-red-950 hover:bg-red-900 text-red-200 border border-red-700/50 font-bold px-3 py-1.5 rounded-xl text-xs">
-                🔄 Zerar Placar
-              </button>
-            </div>
-          </div>
         </div>
 
         <!-- =============================================================== -->
@@ -1886,6 +1907,15 @@ Prata`;
       const open = forceState !== undefined ? forceState : el.classList.contains('hidden');
       el.classList.toggle('hidden', !open);
       if (open) renderTestQuiz();
+    }
+
+    // Configurações do apresentador: rodada e timer numa tela própria,
+    // fora da página principal, para a cola (resposta certa) ficar
+    // sempre visível na hora de julgar.
+    function togglePresenterSettings(forceState) {
+      const el = document.getElementById('presenter-settings-overlay');
+      const open = forceState !== undefined ? forceState : el.classList.contains('hidden');
+      el.classList.toggle('hidden', !open);
     }
 
     function resetButtonTest() {
