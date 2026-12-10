@@ -17,7 +17,7 @@ const char* FIREBASE_HOST = "golagolwl-default-rtdb.firebaseio.com";
 const char* BUZZER_URL = "https://golagolwl-default-rtdb.firebaseio.com/gameshow/buzzer.json";
 
 const char* AP_NOME = "GameShow-ESP32";  // rede criada na primeira configuração
-const unsigned long DEBOUNCE_MS = 50;    // anti-ruído do botão
+const unsigned long DEBOUNCE_MS = 20;    // anti-ruído do botão (tátil estabiliza em <10 ms)
 const unsigned long BOOT_HOLD_MS = 5000; // segurar BOOT por 5 s para apagar o Wi-Fi
 
 // ---------------------------------------------------------------------------
@@ -37,6 +37,14 @@ Botao botoes[2] = {
 };
 
 WiFiManager wm;
+
+// Conexão HTTPS reaproveitada entre os apertos: abrir uma conexão nova com
+// handshake TLS a cada aperto custava ~0,5–1,5 s de delay no botão. O
+// cliente fica guardado e só é refeito se a conexão morrer (aí o aperto
+// tenta de novo do zero na mesma hora, sem perder o aperto).
+WiFiClientSecure clientSeguro;
+HTTPClient httpBuzzer;
+bool httpBuzzerPronto = false;
 unsigned long bootPressionadoDesde = 0;
 unsigned long ultimoAvisoWifi = 0;
 
@@ -160,21 +168,35 @@ void enviarBuzzer(uint8_t jogador) {
                    ",\"apertadoEm\":{\".sv\":\"timestamp\"}" +
                    ",\"seq\":" + String(millis()) + "}";
 
-  WiFiClientSecure client;
-  client.setInsecure(); // sem verificação de certificado (rede local confiável)
-
-  HTTPClient http;
-  http.setTimeout(4000);
-  if (!http.begin(client, BUZZER_URL)) {
-    Serial.println("Falha ao iniciar HTTPS.");
-    return;
+  // Primeira vez (ou após falha): abre a conexão HTTPS. Nos apertos
+  // seguintes ela é reaproveitada — sem handshake TLS de novo.
+  if (!httpBuzzerPronto) {
+    clientSeguro.setInsecure(); // sem verificação de certificado (rede local confiável)
+    httpBuzzer.setReuse(true);
+    httpBuzzer.setTimeout(4000);
+    if (!httpBuzzer.begin(clientSeguro, BUZZER_URL)) {
+      Serial.println("Falha ao iniciar HTTPS.");
+      return;
+    }
+    httpBuzzer.addHeader("Content-Type", "application/json");
+    httpBuzzerPronto = true;
   }
-  http.addHeader("Content-Type", "application/json");
 
   digitalWrite(LED_PIN, HIGH);
-  int codigo = http.PUT(payload);
+  int codigo = httpBuzzer.PUT(payload);
+  if (codigo <= 0) { // conexão reaproveitada morreu: reabre e tenta de novo no mesmo aperto
+    httpBuzzer.end();
+    httpBuzzerPronto = false;
+    clientSeguro.setInsecure();
+    httpBuzzer.setReuse(true);
+    httpBuzzer.setTimeout(4000);
+    if (httpBuzzer.begin(clientSeguro, BUZZER_URL)) {
+      httpBuzzer.addHeader("Content-Type", "application/json");
+      httpBuzzerPronto = true;
+      codigo = httpBuzzer.PUT(payload);
+    }
+  }
   digitalWrite(LED_PIN, LOW);
-  http.end();
 
   if (codigo == 200) {
     Serial.print("Buzzer do Jogador ");
@@ -184,6 +206,8 @@ void enviarBuzzer(uint8_t jogador) {
   } else {
     Serial.print("Falha ao enviar buzzer. HTTP ");
     Serial.println(codigo);
+    httpBuzzer.end(); // conexão ruim: descarta para reabrir no próximo aperto
+    httpBuzzerPronto = false;
     piscarLed(3, 80);
   }
 }

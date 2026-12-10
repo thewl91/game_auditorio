@@ -365,6 +365,28 @@
       </div>
     </div>
 
+    <!-- TESTE DE PERGUNTAS: tela própria, fora da página principal do apresentador -->
+    <div id="quiz-test-overlay" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-2xl bg-purple-950/90 border border-cyan-500/40 rounded-3xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-sm font-extrabold uppercase text-cyan-300">🧪 Testar Perguntas (não vale ponto)</span>
+          <span id="test-quiz-progress" class="text-xs font-bold text-purple-300">—</span>
+        </div>
+        <div id="test-quiz-question" class="text-base sm:text-lg font-black text-white">
+          Sorteie uma rodada ou cadastre perguntas para testar.
+        </div>
+        <div id="test-quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <!-- Alternativas com destaque verde na resposta (R) -->
+        </div>
+        <div class="flex gap-2">
+          <button onclick="testQuizPrev()" class="bg-cyan-700 hover:bg-cyan-600 text-white font-black px-4 py-2.5 rounded-xl text-xs shadow">◀️ Anterior</button>
+          <button onclick="testQuizNext()" class="bg-cyan-700 hover:bg-cyan-600 text-white font-black px-4 py-2.5 rounded-xl text-xs shadow">Próxima ▶️</button>
+          <button onclick="toggleQuizTest(false)" class="ml-auto bg-slate-700 hover:bg-slate-600 text-white font-black px-4 py-2.5 rounded-xl text-xs shadow">✖ Fechar</button>
+        </div>
+        <p class="text-[11px] text-purple-300">Só para revisar as perguntas que vão passar, na ordem da rodada sorteada (ou do banco inteiro). Não aparece na TV, não vale ponto e não muda a rodada.</p>
+      </div>
+    </div>
+
     <!-- FLASH RÁPIDO NO MEIO DA TELA: quem apertou primeiro (some sozinho) -->
     <div id="stage-buzz-flash" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
       <div id="stage-flash-card" class="text-center rounded-3xl px-8 py-6 sm:px-12 sm:py-8 border-4" style="background: rgba(0,0,0,0.88); animation: buzzFlashPop 2.2s ease forwards;">
@@ -445,7 +467,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v09/12 20:57</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 20:31</span>
             <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-black/60 border border-purple-500/60 rounded-lg px-2 py-1 text-[10px] font-bold text-yellow-300" title="Silencia só os sons de acertou, errou, empate e campeão — os sons do sistema e a música continuam">🔊 Sons do jogo: ON</button>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
@@ -742,26 +764,10 @@
             <button onclick="drawQuizRound(document.getElementById('quiz-round-size').value)" class="bg-purple-600 hover:bg-purple-500 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
               🎲 Sortear Rodada
             </button>
+            <button id="btn-open-quiz-test" onclick="toggleQuizTest(true)" class="bg-cyan-700 hover:bg-cyan-600 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
+              🧪 Testar Perguntas
+            </button>
             <span id="quiz-bank-count" class="text-[11px] text-purple-300"></span>
-          </div>
-
-          <!-- Modo Teste: passar as perguntas sem valer ponto -->
-          <div class="bg-black/60 border border-cyan-500/40 rounded-2xl p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-extrabold uppercase text-cyan-300">🧪 Testar Perguntas (não vale ponto):</span>
-              <span id="test-quiz-progress" class="text-xs font-bold text-purple-300">—</span>
-            </div>
-            <div id="test-quiz-question" class="text-base sm:text-lg font-black text-white">
-              Sorteie uma rodada ou cadastre perguntas para testar.
-            </div>
-            <div id="test-quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <!-- Alternativas com destaque verde na resposta (R) -->
-            </div>
-            <div class="flex gap-2">
-              <button onclick="testQuizPrev()" class="bg-cyan-700 hover:bg-cyan-600 text-white font-black px-4 py-2.5 rounded-xl text-xs shadow">◀️ Anterior</button>
-              <button onclick="testQuizNext()" class="bg-cyan-700 hover:bg-cyan-600 text-white font-black px-4 py-2.5 rounded-xl text-xs shadow">Próxima ▶️</button>
-            </div>
-            <p class="text-[11px] text-purple-300">Só para revisar as perguntas que vão passar, na ordem da rodada sorteada (ou do banco inteiro). Não aparece na TV, não vale ponto e não muda a rodada.</p>
           </div>
 
           <!-- Botões de Ação do Apresentador para o Quiz -->
@@ -1225,6 +1231,8 @@ Prata`;
     let lastResetPedidoSeq = ''; // último pedido de zerar placar já executado
     let lastPlayersPedidoSeq = ''; // último pedido de nomes já aplicado
     let lastPerguntasPedidoSeq = ''; // último pedido de perguntas já aplicado
+    let lastPularPedidoSeq = ''; // último pedido de pular já visto
+    let lastSkipSeq = ''; // último pulo já aplicado (comando ou pedido: vale 1 vez só)
     let buttonTestOpen = false; // teste de botões aberto nesta tela
     let buttonTestCounts = { 1: 0, 2: 0 };
     let testListenerPrimed = false; // primeira leitura do /teste só registra
@@ -1395,6 +1403,41 @@ Prata`;
           saveQuestionsRawText(req.questions); // a TV guarda o banco novo no aparelho
           broadcastState();
           renderAllUI();
+        });
+
+        // Pedido de pular: o apresentador pula e a TV aplica ao vivo se
+        // estiver aberta, ou quando abrir. Sem ele, um pulo se perdia
+        // quando o comando único era apagado pelo próximo comando (ou a
+        // TV estava dormindo) e a pergunta pulada sem resposta continuava
+        // contando no total. O pedido vale 10 min e só para a pergunta
+        // ou música que estava na tela quando o apresentador tocou — se o
+        // jogo já andou, ele é descartado e nunca pula a pergunta errada.
+        // Comando e pedido carregam o mesmo seq: quem aplicar primeiro
+        // vence, o outro é ignorado, então um pulo nunca acontece 2 vezes.
+        FB.db.ref(GS_PATH + '/pedidos/pular').on('value', (snap) => {
+          const req = snap.val();
+          if (!req || !req.seq) return;
+          if (req.seq === lastPularPedidoSeq || req.seq === lastSkipSeq) {
+            if (req.seq === lastSkipSeq) FB.db.ref(GS_PATH + '/pedidos/pular').set(null);
+            return;
+          }
+          lastPularPedidoSeq = req.seq;
+          if (appState.role === 'presenter') return;
+          if (!req.enviadoEm || (Date.now() - req.enviadoEm) > 10 * 60 * 1000) {
+            FB.db.ref(GS_PATH + '/pedidos/pular').set(null);
+            return;
+          }
+          if (req.tipo === 'quiz') {
+            if (req.index !== appState.currentQuestionIndex) { FB.db.ref(GS_PATH + '/pedidos/pular').set(null); return; }
+            if (!appState.questionJudged) { lastSkipSeq = req.seq; skipToNextQuestion(); }
+            FB.db.ref(GS_PATH + '/pedidos/pular').set(null);
+          } else if (req.tipo === 'music') {
+            if (req.index !== appState.musicIndex) { FB.db.ref(GS_PATH + '/pedidos/pular').set(null); return; }
+            if (!appState.songJudged) { lastSkipSeq = req.seq; nextMusic(); }
+            FB.db.ref(GS_PATH + '/pedidos/pular').set(null);
+          } else {
+            FB.db.ref(GS_PATH + '/pedidos/pular').set(null);
+          }
         });
       } catch (e) {
         console.error('Firebase não iniciou:', e);
@@ -1733,19 +1776,36 @@ Prata`;
       }
     }
 
+    // Comandos que não podem disparar 2 vezes por um toque duplo acidental
+    // (Pular, Mostrar, Encerrar, Sortear...): o 2º toque em menos de 1 s é
+    // ignorado, senão o jogo pulava 2 perguntas de uma vez. Ajuste de
+    // pontos, julgamento e buzzer NÃO entram aqui (podem repetir rápido).
+    // Retorna false quando o toque foi ignorado (o chamador não deve
+    // escrever mais nada, como o pedido de pular).
+    const COOLDOWN_COMMANDS = { SKIP_QUESTION: 900, MUSIC_NEXT: 900, SHOW_QUESTION: 900, FINISH_GAME: 900, START_TIEBREAK: 900, RESET_GAME: 900, DRAW_QUIZ_ROUND: 900, DRAW_MUSIC_ROUND: 900 };
+    let lastSentCmdAt = {};
     function sendActionToHost(actionObj) {
       if (appState.role === 'presenter') {
+        const cd = COOLDOWN_COMMANDS[actionObj.type];
+        if (cd) {
+          const now = Date.now();
+          if (lastSentCmdAt[actionObj.type] && now - lastSentCmdAt[actionObj.type] < cd) return false; // toque duplo: ignora
+          lastSentCmdAt[actionObj.type] = now;
+        }
         if (FB.db) {
           const cmd = Object.assign({}, actionObj, {
-            seq: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+            seq: actionObj.seq || ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)),
             enviadoEm: Date.now()
           });
           FB.db.ref(GS_PATH + '/comando').set(cmd);
+          return true;
         } else {
           showToast('Sem conexão com o Firebase!', 'error');
+          return false;
         }
       } else {
         handlePresenterCommandOnHost(actionObj);
+        return true;
       }
     }
 
@@ -1816,6 +1876,16 @@ Prata`;
       if (!silent && FB.db) {
         FB.db.ref(GS_PATH + '/teste').update({ ativo: open }).catch(() => {});
       }
+    }
+
+    // Teste de perguntas: tela própria, fora da página principal do
+    // apresentador, para não empurrar a cola (resposta certa) para baixo
+    // nem confundir a pergunta de teste com a pergunta ao vivo.
+    function toggleQuizTest(forceState) {
+      const el = document.getElementById('quiz-test-overlay');
+      const open = forceState !== undefined ? forceState : el.classList.contains('hidden');
+      el.classList.toggle('hidden', !open);
+      if (open) renderTestQuiz();
     }
 
     function resetButtonTest() {
@@ -1900,6 +1970,8 @@ Prata`;
           revealQuizAnswerOnTv();
           break;
         case 'SKIP_QUESTION':
+          if (cmd.seq && cmd.seq === lastSkipSeq) break; // já pulou via pedido
+          lastSkipSeq = cmd.seq || lastSkipSeq;
           skipToNextQuestion();
           break;
         case 'FINISH_GAME':
@@ -1988,6 +2060,8 @@ Prata`;
           playMusicFromBank(cmd.index);
           break;
         case 'MUSIC_NEXT':
+          if (cmd.seq && cmd.seq === lastSkipSeq) break; // já pulou via pedido
+          lastSkipSeq = cmd.seq || lastSkipSeq;
           nextMusic();
           break;
         case 'MUSIC_PLAY':
@@ -2258,6 +2332,7 @@ Prata`;
       }
       const n = parseInt(size, 10) || 0;
       appState.quizRoundSize = n;
+      if (FB.db) FB.db.ref(GS_PATH + '/pedidos/pular').set(null); // rodada nova: pulo antigo não vale
       appState.skippedQuiz = []; // rodada nova: as puladas da anterior não valem
       appState.questionJudged = false;
       if (n <= 0) {
@@ -2296,6 +2371,7 @@ Prata`;
       }
       const n = parseInt(size, 10) || 0;
       appState.musicRoundSize = n;
+      if (FB.db) FB.db.ref(GS_PATH + '/pedidos/pular').set(null); // rodada nova: pulo antigo não vale
       appState.skippedMusic = []; // rodada nova: as puladas da anterior não valem
       appState.songJudged = false;
       if (n <= 0) {
@@ -2438,7 +2514,12 @@ Prata`;
 
     function skipToNextQuestion() {
       if (appState.role === 'presenter') {
-        sendActionToHost({ type: 'SKIP_QUESTION' });
+        // Mesmo seq no comando e no pedido: quem a TV aplicar primeiro
+        // vence; o outro é ignorado (nunca pula 2 vezes). O pedido fica
+        // guardado até a TV aplicar, então o pulo não se perde mais.
+        const seq = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        if (!sendActionToHost({ type: 'SKIP_QUESTION', seq })) return; // toque duplo
+        if (FB.db) FB.db.ref(GS_PATH + '/pedidos/pular').set({ tipo: 'quiz', index: appState.currentQuestionIndex, seq, enviadoEm: Date.now() });
         return;
       }
       playSound('skip');
@@ -2586,6 +2667,7 @@ Prata`;
       stopTimer();
       stopCountdown(); // cancela a contagem de 5s se estiver rolando
       pauseMusicRound(true);
+      if (FB.db) FB.db.ref(GS_PATH + '/pedidos/pular').set(null); // zerou: pulo antigo não vale
       appState.players[1].score = 0;
       appState.players[2].score = 0;
       appState.currentQuestionIndex = 0;
@@ -2881,7 +2963,9 @@ Prata`;
     // Apertou, respondeu, próxima música.
     function nextMusic() {
       if (appState.role === 'presenter') {
-        sendActionToHost({ type: 'MUSIC_NEXT' });
+        const seq = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        if (!sendActionToHost({ type: 'MUSIC_NEXT', seq })) return; // toque duplo
+        if (FB.db) FB.db.ref(GS_PATH + '/pedidos/pular').set({ tipo: 'music', index: appState.musicIndex, seq, enviadoEm: Date.now() });
         return;
       }
       const bank = activeMusicBank();
