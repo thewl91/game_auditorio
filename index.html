@@ -137,6 +137,14 @@
     body.tv-fit #stage-victory-panel .grid > div { padding: 0.5rem 0.75rem !important; }
     body.tv-fit #final-p1-score, body.tv-fit #final-p2-score { font-size: clamp(1.25rem, 3vh + 0.5vw, 1.75rem) !important; }
     body.tv-fit #lobby-qr-box { padding: 0.75rem !important; }
+    /* Lobby na TV: logo, título e texto encolhem para o QR Code caber
+       na tela com o placar e os botões (antes o QR ficava cortado
+       embaixo em 720p e quase sumia em 600p) */
+    body.tv-fit #stage-lobby-panel .wl-logo-bg { width: 4.5rem !important; height: 4.5rem !important; }
+    body.tv-fit #stage-lobby-panel h1 { font-size: clamp(1.75rem, 5vh, 2.5rem) !important; }
+    body.tv-fit #stage-lobby-panel h2 { font-size: 1.25rem !important; }
+    body.tv-fit #stage-lobby-panel p { font-size: 0.8rem !important; }
+    body.tv-fit #stage-lobby-panel .lobby-intro > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem !important; }
     /* Telas bem baixas (ex.: 600px): aperta mais um pouco para a faixa
        de quem apertou e o banner APERTEM caberem junto com os botões */
     @media (max-height: 650px) {
@@ -525,7 +533,7 @@
           <div class="flex items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 20:54</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 23:30</span>
             <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-black/60 border border-purple-500/60 rounded-lg px-2 py-1 text-[10px] font-bold text-yellow-300" title="Silencia só os sons de acertou, errou, empate e campeão — os sons do sistema e a música continuam">🔊 Sons do jogo: ON</button>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
@@ -570,21 +578,25 @@
           </div>
 
           <!-- 1. ESTADO ESPERA / LOBBY NO PALCO — tela inicial com a logo -->
-          <div id="stage-lobby-panel" class="text-center space-y-4 py-2">
-            <div class="wl-logo-bg wl-logo-float w-24 h-24 sm:w-28 sm:h-28 rounded-3xl mx-auto shadow-2xl border-2 border-yellow-400/40"></div>
-            <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 drop-shadow-[0_5px_25px_rgba(234,179,8,0.4)]">GAME SHOW</h1>
-            <h2 class="text-xl sm:text-2xl font-black text-yellow-300">Bem-vindos!</h2>
-            <p class="text-sm sm:text-base text-purple-200 max-w-2xl mx-auto">
-              🎪 Tela de espera — o apresentador organiza o jogo (jogadores, sorteio das perguntas) e toca em Começar quando estiver pronto.
-            </p>
-            <div>
-              <button onclick="startOrShowCurrentQuestion()" class="gold-gradient text-black font-black py-3.5 px-8 rounded-2xl text-base sm:text-lg shadow-xl hover:brightness-110 active:scale-95 transition">▶️ COMEÇAR O JOGO</button>
-            </div>
-            <!-- Mini QR Code direto no Lobby da TV -->
-            <div id="lobby-qr-box" class="inline-flex flex-col items-center bg-white/95 text-black p-4 rounded-2xl shadow-xl">
-              <div id="lobby-qrcode"></div>
-              <span class="text-xs font-black mt-2 uppercase tracking-wider text-purple-950">Escaneie no Celular do Apresentador</span>
-              <span id="lobby-room-code" class="text-sm font-extrabold text-purple-700">---</span>
+          <div id="stage-lobby-panel" class="text-center py-2">
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-10">
+              <div class="lobby-intro space-y-3 sm:space-y-4">
+                <div class="wl-logo-bg wl-logo-float w-24 h-24 sm:w-28 sm:h-28 rounded-3xl mx-auto shadow-2xl border-2 border-yellow-400/40"></div>
+                <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 drop-shadow-[0_5px_25px_rgba(234,179,8,0.4)]">GAME SHOW</h1>
+                <h2 class="text-xl sm:text-2xl font-black text-yellow-300">Bem-vindos!</h2>
+                <p class="text-sm sm:text-base text-purple-200 max-w-2xl mx-auto">
+                  🎪 Tela de espera — o apresentador organiza o jogo (jogadores, sorteio das perguntas) e toca em Começar quando estiver pronto.
+                </p>
+                <div>
+                  <button onclick="startOrShowCurrentQuestion()" class="gold-gradient text-black font-black py-3.5 px-8 rounded-2xl text-base sm:text-lg shadow-xl hover:brightness-110 active:scale-95 transition">▶️ COMEÇAR O JOGO</button>
+                </div>
+              </div>
+              <!-- Mini QR Code direto no Lobby da TV, ao lado do título -->
+              <div id="lobby-qr-box" class="inline-flex flex-col items-center bg-white/95 text-black p-4 rounded-2xl shadow-xl shrink-0">
+                <div id="lobby-qrcode"></div>
+                <span class="text-xs font-black mt-2 uppercase tracking-wider text-purple-950">Escaneie no Celular do Apresentador</span>
+                <span id="lobby-room-code" class="text-sm font-extrabold text-purple-700">---</span>
+              </div>
             </div>
           </div>
 
@@ -1870,6 +1882,12 @@ Prata`;
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.M
         });
+      } else {
+        // Sem a biblioteca do QR (ex.: TV sem acesso ao CDN): mostra o
+        // link do apresentador para digitar no celular, em vez de um
+        // quadrado vazio.
+        qrModalEl.innerHTML = '<div class="text-xs font-bold text-white break-all px-2">' + presenterUrl + '</div>';
+        qrLobbyEl.innerHTML = '<div class="text-xs font-bold text-purple-950 break-all max-w-[220px]">' + presenterUrl + '</div>';
       }
     }
 

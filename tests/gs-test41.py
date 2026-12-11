@@ -51,7 +51,8 @@ async def main():
         cmd = await cel.evaluate("() => window.__fakeStore['gameshow/comando']")
         assert cmd['type'] == 'SHOW_QUESTION', 'FALHOU: COMECAR nao enviou SHOW_QUESTION'
         await tv.evaluate(f"__fakeSet('gameshow/comando', {json.dumps(cmd)})")
-        await tv.wait_for_timeout(400)
+        # A TV roda a contagem de 5s antes de mostrar a pergunta: esperar ela terminar
+        await tv.wait_for_timeout(6000)
         st = await tv.evaluate("() => ({mode: appState.mode, quiz: !document.getElementById('stage-quiz-panel').classList.contains('hidden'), lobby: !document.getElementById('stage-lobby-panel').classList.contains('hidden')})")
         print('3 COMECAR -> jogo comecou na TV:', st)
         assert st['mode'] == 'quiz' and st['quiz'] is True and st['lobby'] is False, 'FALHOU: COMECAR nao comecou o jogo'

@@ -32,7 +32,7 @@ async def main():
         await tv.wait_for_timeout(500)
 
         # 1) Entrada: nome e versao
-        st = await tv.evaluate("() => ({titulo: document.title, versao: document.body.textContent.includes('v10/12 20:31'), entrada: document.body.textContent.includes('GAME SHOW')})")
+        st = await tv.evaluate("() => ({titulo: document.title, versao: document.body.textContent.includes('v10/12 23:30'), entrada: document.body.textContent.includes('GAME SHOW')})")
         print('1 entrada:', st)
         assert st['versao'] and st['entrada'], 'FALHOU: versao/titulo'
 

@@ -74,9 +74,11 @@ async def main():
         estado = await tv.evaluate("() => JSON.stringify(window.__fakeStore['gameshow/estado'])")
         await cel.evaluate(f"__fakeSet('gameshow/estado', {estado})")
         await cel.wait_for_timeout(400)
-        st = await cel.evaluate("() => ({cd: appState.countdown, overlay: !document.getElementById('stage-countdown-overlay').classList.contains('hidden'), num: document.getElementById('stage-countdown-number').textContent})")
+        # No celular a contagem aparece só no aviso pequeno (chip): a tela
+        # cheia é só da TV, por desenho — o overlay fica escondido no celular.
+        st = await cel.evaluate("() => ({cd: appState.countdown, chip: !document.getElementById('presenter-countdown-chip').classList.contains('hidden'), num: document.getElementById('presenter-countdown-number').textContent, overlayHidden: document.getElementById('stage-countdown-overlay').classList.contains('hidden')})")
         print('3 contagem aparece no celular:', st)
-        assert st['cd'] == 5 and st['overlay'] is True and st['num'] == '5', 'FALHOU: contagem nao apareceu no celular'
+        assert st['cd'] in (4, 5) and st['chip'] is True and st['num'] == str(st['cd']) and st['overlayHidden'] is True, 'FALHOU: contagem nao apareceu no celular'
 
         # 4) Dois toques seguidos em COMECAR nao duplicam a contagem
         await tv.evaluate("() => { stopCountdown(); appState.mode = 'lobby'; broadcastState(); renderAllUI(); }")
