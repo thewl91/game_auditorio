@@ -537,7 +537,7 @@
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 23:59</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v11/12 18:13</span>
             <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-black/60 border border-purple-500/60 rounded-lg px-2 py-1 text-[10px] font-bold text-yellow-300" title="Silencia só os sons de começar, acertou, errou, empate e campeão — os sons do sistema e a música continuam">🔊 Sons do jogo: ON</button>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
@@ -658,6 +658,13 @@
             <div class="flex justify-center">
               <div id="tv-distortion-badge" class="bg-red-600/90 border-2 border-red-300 text-white font-black px-6 py-2.5 rounded-2xl text-sm sm:text-lg shadow-lg">
                 🎛️ ÁUDIO DISTORCIDO ATIVO!
+              </div>
+            </div>
+
+            <!-- Aviso de propaganda do YouTube (o som é silenciado até a música voltar) -->
+            <div class="flex justify-center">
+              <div id="tv-ad-banner" class="hidden bg-amber-500/95 border-2 border-amber-200 text-black font-black px-6 py-2.5 rounded-2xl text-sm sm:text-lg shadow-lg">
+                📺 PROPAGANDA DO YOUTUBE — A MÚSICA COMEÇA EM SEGUIDA!
               </div>
             </div>
 
@@ -1223,7 +1230,8 @@ Prata`;
         rate: 0.65,
         distortionMode: 'slow_chop',
         revealed: false,
-        status: 'idle' // 'idle' | 'loading' | 'playing' | 'paused' | 'blocked' — o apresentador vê no celular
+        status: 'idle', // 'idle' | 'loading' | 'playing' | 'paused' | 'blocked' — o apresentador vê no celular
+        adPlaying: false // propaganda do YouTube no ar (o som fica mudo até a música voltar)
       },
       musicBank: [], // lista de músicas (YouTube) montada pelo apresentador
       musicIndex: -1, // índice da música atual na lista (-1 = nenhuma)
@@ -1497,6 +1505,7 @@ Prata`;
     let ytPlayer = null;
     let ytReady = false;
     let pendingYtId = null;
+    let ytAdWatchInterval = null;
 
     // Web Audio API (Sintetizador de Efeitos de Auditório + DSP para Áudio Local)
     let audioCtx = null;
@@ -3093,7 +3102,59 @@ Prata`;
         pendingYtId = videoId;
       }
       applyAudioDistortionSettings();
+      startYouTubeAdWatch();
       checkYouTubePlayback();
+    }
+
+    // =========================================================================
+    // PROPAGANDA DO YOUTUBE: o pré-roll (ou um mid-roll) toca a propaganda
+    // em som normal e pode entregar a música — muitas vezes a propaganda É
+    // a música, ou cita o artista. A API não tem evento de anúncio, mas
+    // durante a propaganda o vídeo que está tocando é OUTRO: getVideoUrl()
+    // devolve a URL da propaganda, não a da música. Checamos a cada 500ms:
+    // propaganda = silencia o player + avisa na TV e no celular; quando a
+    // música volta, desmuta e reaplica a distorção.
+    // =========================================================================
+    function startYouTubeAdWatch() {
+      if (ytAdWatchInterval) return;
+      ytAdWatchInterval = setInterval(checkYouTubeAd, 500);
+    }
+
+    function checkYouTubeAd() {
+      // Só o palco tem player de verdade; sem player, sem música do
+      // YouTube ou com o som pausado, não há o que vigiar.
+      if (appState.role === 'presenter') return;
+      if (!ytReady || !ytPlayer) return;
+      if (appState.music.sourceType !== 'youtube') { setYouTubeAdState(false); return; }
+      const videoId = appState.music.youtubeId;
+      if (!videoId || !appState.music.isPlaying) { setYouTubeAdState(false); return; }
+      let currentUrl = '';
+      try {
+        if (ytPlayer.getVideoUrl) currentUrl = ytPlayer.getVideoUrl() || '';
+        if (!currentUrl && ytPlayer.getVideoData) {
+          const data = ytPlayer.getVideoData() || {};
+          if (data.video_id) currentUrl = 'https://www.youtube.com/watch?v=' + data.video_id;
+        }
+      } catch (e) { return; }
+      // Sem URL (ainda carregando) não dá para afirmar: mantém o estado.
+      if (!currentUrl) return;
+      setYouTubeAdState(currentUrl.indexOf(videoId) === -1);
+    }
+
+    function setYouTubeAdState(isAd) {
+      if (isAd === appState.music.adPlaying) return;
+      appState.music.adPlaying = isAd;
+      if (isAd) {
+        // Silencia a propaganda (o som é o que entrega a música).
+        try { if (ytPlayer.mute) ytPlayer.mute(); } catch (e) { /* sem player */ }
+        clearStutterEffect(); // o picotado não precisa rodar durante a propaganda
+      } else {
+        // A música voltou: desmuta e reaplica a distorção (a propaganda
+        // pode ter zerado a velocidade do player).
+        applyAudioDistortionSettings();
+      }
+      broadcastState();
+      renderAllUI();
     }
 
     // Se o navegador bloquear o som automático, avisa na TV o que fazer.
@@ -3279,20 +3340,25 @@ Prata`;
 
       // Aplica no YouTube
       if (sourceType === 'youtube' && ytReady && ytPlayer) {
-        if (ytPlayer.setPlaybackRate) ytPlayer.setPlaybackRate(targetRate);
-        if (ytPlayer.unMute) ytPlayer.unMute();
-        if (ytPlayer.setVolume) ytPlayer.setVolume(100);
+        if (appState.music.adPlaying) {
+          // Propaganda no ar: mantém o player mudo, sem distorção.
+          if (ytPlayer.mute) ytPlayer.mute();
+        } else {
+          if (ytPlayer.setPlaybackRate) ytPlayer.setPlaybackRate(targetRate);
+          if (ytPlayer.unMute) ytPlayer.unMute();
+          if (ytPlayer.setVolume) ytPlayer.setVolume(100);
 
-        // Efeito de corte rítmico / rádio falhando no YouTube em tempo real
-        if (isDistorted && isPlaying && (distortionMode === 'slow_chop' || distortionMode === 'stutter_fast')) {
-          const intervalMs = distortionMode === 'stutter_fast' ? 160 : 280;
-          let mutedStep = false;
-          stutterInterval = setInterval(() => {
-            if (!ytPlayer || !appState.music.isPlaying || !appState.music.isDistorted) return;
-            mutedStep = !mutedStep;
-            if (mutedStep) ytPlayer.setVolume(15);
-            else ytPlayer.setVolume(100);
-          }, intervalMs);
+          // Efeito de corte rítmico / rádio falhando no YouTube em tempo real
+          if (isDistorted && isPlaying && (distortionMode === 'slow_chop' || distortionMode === 'stutter_fast')) {
+            const intervalMs = distortionMode === 'stutter_fast' ? 160 : 280;
+            let mutedStep = false;
+            stutterInterval = setInterval(() => {
+              if (!ytPlayer || !appState.music.isPlaying || !appState.music.isDistorted || appState.music.adPlaying) return;
+              mutedStep = !mutedStep;
+              if (mutedStep) ytPlayer.setVolume(15);
+              else ytPlayer.setVolume(100);
+            }, intervalMs);
+          }
         }
       }
 
@@ -3320,6 +3386,11 @@ Prata`;
     function renderMusicStatus() {
       const pill = document.getElementById('music-status-presenter');
       if (!pill) return;
+      if (appState.music.adPlaying) {
+        pill.textContent = '📺 Propaganda do YouTube — aguarde…';
+        pill.className = 'font-bold px-3 py-1 rounded-xl text-xs bg-amber-500 text-black';
+        return;
+      }
       const status = appState.music.status || 'idle';
       const map = {
         idle: ['— Nenhuma música', 'bg-gray-800 text-gray-300'],
@@ -4027,6 +4098,10 @@ Prata`;
         badge.className = 'bg-emerald-600/90 border-2 border-emerald-300 text-white font-black px-6 py-2.5 rounded-2xl text-sm sm:text-lg shadow-lg';
         badge.textContent = '✨ TOCANDO VERSÃO ORIGINAL (NORMAL)!';
       }
+
+      // Aviso de propaganda do YouTube (o som fica mudo até a música voltar)
+      const adBanner = document.getElementById('tv-ad-banner');
+      if (adBanner) adBanner.classList.toggle('hidden', !appState.music.adPlaying);
 
       const revealBox = document.getElementById('tv-music-reveal-box');
       if (appState.music.revealed) {
