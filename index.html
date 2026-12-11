@@ -89,9 +89,13 @@
        Ativo só no modo palco/TV (body.tv-fit). O placar, a pergunta, as
        opções e os botões encolhem o suficiente para caber em TVs 720p/768p;
        em telas altas o flex espalha o conteúdo. No celular do apresentador
-       e no modo tela única nada muda (continua rolando normal). */
-    body.tv-fit { height: 100dvh; overflow: hidden; }
-    body.tv-fit #main-app { height: 100dvh; min-height: 0; }
+       e no modo tela única nada muda (continua rolando normal). A trava de
+       altura/rolagem só vale em telas largas: no celular aberto como palco
+       ela cortava o QR do lobby e impedia rolar até ele. */
+    @media (min-width: 1024px) {
+      body.tv-fit { height: 100dvh; overflow: hidden; }
+      body.tv-fit #main-app { height: 100dvh; min-height: 0; }
+    }
     body.tv-fit #main-app > section { padding-top: 0.375rem !important; }
     body.tv-fit #main-app > section .grid { gap: 0.5rem !important; }
     body.tv-fit #card-player-1, body.tv-fit #card-player-2 { padding: 0.5rem 0.75rem !important; }
@@ -530,10 +534,10 @@
       <div id="stage-tv-view" class="tv-card rounded-3xl p-5 sm:p-8 flex-1 flex flex-col justify-between relative overflow-hidden">
         <!-- Barra Superior do Palco: Modo Atual + Timer Gigante -->
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-purple-700/40 pb-4">
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 23:30</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 23:41</span>
             <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-black/60 border border-purple-500/60 rounded-lg px-2 py-1 text-[10px] font-bold text-yellow-300" title="Silencia só os sons de acertou, errou, empate e campeão — os sons do sistema e a música continuam">🔊 Sons do jogo: ON</button>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
