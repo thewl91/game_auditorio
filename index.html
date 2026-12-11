@@ -537,7 +537,7 @@
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 23:51</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v10/12 23:59</span>
             <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-black/60 border border-purple-500/60 rounded-lg px-2 py-1 text-[10px] font-bold text-yellow-300" title="Silencia só os sons de começar, acertou, errou, empate e campeão — os sons do sistema e a música continuam">🔊 Sons do jogo: ON</button>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
@@ -1227,7 +1227,7 @@ Prata`;
       },
       musicBank: [], // lista de músicas (YouTube) montada pelo apresentador
       musicIndex: -1, // índice da música atual na lista (-1 = nenhuma)
-      quizRoundSize: 0, // 0 = todas as perguntas do banco, na ordem; >0 = sorteia N
+      quizRoundSize: 0, // 0 = todas as perguntas do banco, embaralhadas; >0 = sorteia N
       musicRoundSize: 0, // 0 = todas as músicas da lista, na ordem; >0 = sorteia N
       roundQuestions: null, // perguntas sorteadas da rodada atual (null = banco inteiro)
       lastQuizRoundIndices: [], // índices do banco na última rodada sorteada (o próximo sorteio prefere as demais)
@@ -2389,10 +2389,13 @@ Prata`;
       appState.skippedQuiz = []; // rodada nova: as puladas da anterior não valem
       appState.questionJudged = false;
       if (n <= 0) {
-        appState.roundQuestions = null;
-        appState.lastQuizRoundIndices = bank.map((_, i) => i); // "Todas" jogou o banco inteiro
+        // "Todas": o banco inteiro, mas embaralhado — as perguntas nunca
+        // mais começam sempre da primeira do banco.
+        const picked = shuffleCopy(bank.map((_, i) => i));
+        appState.lastQuizRoundIndices = picked.slice();
+        appState.roundQuestions = picked.map(i => bank[i]);
         appState.currentQuestionIndex = 0;
-        showToast('Rodada com todas as perguntas, na ordem do banco.', 'info');
+        showToast('🎲 Rodada com todas as perguntas, embaralhadas!', 'success');
       } else {
         // Evita repetir as perguntas da rodada anterior quando houver
         // perguntas novas no banco: sorteia primeiro entre as que não
@@ -2500,6 +2503,14 @@ Prata`;
       // Começando da tela inicial: contagem de 5s antes da 1ª pergunta.
       if (appState.mode === 'lobby') {
         if (appState.countdown != null) return; // contagem já rolando
+        // Sem rodada sorteada, sorteia na hora com o tamanho configurado
+        // (0 = banco inteiro embaralhado) para a primeira pergunta nunca
+        // ser sempre a primeira do banco. O sorteio chama COMEÇAR de novo
+        // e inicia a contagem.
+        if (!Array.isArray(appState.roundQuestions) || !appState.roundQuestions.length) {
+          drawQuizRound(appState.quizRoundSize || 0);
+          return;
+        }
         startGameCountdown();
         return;
       }
