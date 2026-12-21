@@ -726,7 +726,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v20/12 23:52</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v21/12 00:02</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -1608,14 +1608,13 @@ Prata`;
           const req = snap.val();
           if (!req || !req.seq || req.seq === lastPlayersPedidoSeq) return;
           lastPlayersPedidoSeq = req.seq;
-          if (appState.role === 'presenter') return;
           if (!req.p1 || !req.p2) return;
           appState.players[1].name = req.p1.name || 'Jogador 1';
           appState.players[1].avatar = req.p1.avatar || '🦁';
           appState.players[2].name = req.p2.name || 'Jogador 2';
           appState.players[2].avatar = req.p2.avatar || '🦈';
           localStorage.setItem('show_auditorio_players', JSON.stringify(appState.players));
-          broadcastState();
+          if (appState.role !== 'presenter') broadcastState();
           renderAllUI();
         });
 
@@ -1684,7 +1683,16 @@ Prata`;
 
     function applyRemoteState(st) {
       const role = appState.role;
-      appState = Object.assign({}, appState, st, { role });
+      // O Firebase apaga valores null e listas vazias do estado gravado:
+      // chave ausente = valor zerado, senão o celular fica com resto da
+      // rodada anterior (ex.: rodada de 10 mostrando só 9 por uma pulada
+      // antiga que já tinha sido limpa na TV).
+      const padroes = { buzzedPlayer: null, lockedOutPlayer: null, lastBuzzedPlayer: null,
+        lastJudge: null, lastScoreEdit: null, turnViaPass: false, countdown: null,
+        roundQuestions: null, roundMusic: null, skippedQuiz: [], skippedMusic: [],
+        questionRevealed: false, questionJudged: false, songJudged: false,
+        answerPhase: false, isTiebreak: false, tiebreakWinner: null, tiebreakUsed: [] };
+      appState = Object.assign({}, appState, padroes, st, { role });
       if (!appState.players) appState.players = { 1: { name: 'Jogador 1', avatar: '🦁', score: 0 }, 2: { name: 'Jogador 2', avatar: '🦈', score: 0 } };
       if (!Array.isArray(appState.questions)) appState.questions = [];
       if (!Array.isArray(appState.musicBank)) appState.musicBank = [];
@@ -2848,13 +2856,24 @@ Prata`;
           stopTimer();
           playSound('wrong');
           if (appState.answerPhase && appState.buzzedPlayer !== null) {
-            // Tempo de resposta acabou: perde a vez, o outro pode apertar
+            // Tempo de resposta acabou: passa AUTOMATICAMENTE para o outro
+            // jogador, com um timer de resposta novo para ele. Se ele também
+            // não responder, o apresentador pode pular a pergunta.
             const quem = appState.buzzedPlayer;
-            appState.answerPhase = false;
-            appState.lockedOutPlayer = quem;
-            appState.buzzedPlayer = null;
-            appState.turnViaPass = false;
-            showToast('⏰ ' + appState.players[quem].name + ' não respondeu a tempo! O outro pode apertar!', 'error');
+            const outro = quem === 1 ? 2 : 1;
+            if (appState.lockedOutPlayer !== outro) {
+              appState.lockedOutPlayer = quem;
+              appState.buzzedPlayer = outro;
+              appState.lastBuzzedPlayer = outro;
+              appState.turnViaPass = true;
+              showToast('⏰ ' + appState.players[quem].name + ' não respondeu! Passou para ' + appState.players[outro].name + '!', 'error');
+              startAnswerTimer();
+            } else {
+              appState.answerPhase = false;
+              appState.buzzedPlayer = null;
+              appState.turnViaPass = false;
+              showToast('⏰ Ninguém respondeu a tempo! Apresentador: pode pular a pergunta.', 'error');
+            }
           } else {
             appState.answerPhase = false;
             showToast('⏰ TEMPO ESGOTADO! Aperte o botão agora!', 'error');
