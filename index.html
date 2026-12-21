@@ -618,6 +618,18 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
               <option value="45">45 segundos</option>
             </select>
           </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-purple-200">🎤 Tempo para responder (depois de apertar):</span>
+            <select id="answer-duration-select" onchange="updateAnswerDuration(this.value)" class="bg-black/70 border border-purple-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300">
+              <option value="5">5 segundos</option>
+              <option value="10">10 segundos</option>
+              <option value="15">15 segundos</option>
+              <option value="20" selected>20 segundos</option>
+              <option value="30">30 segundos</option>
+              <option value="45">45 segundos</option>
+              <option value="60">60 segundos</option>
+            </select>
+          </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="toggleTimerPause()" class="bg-gray-800 hover:bg-gray-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs">
               ⏯️ Pausar/Retomar Timer
@@ -714,8 +726,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v16/12 10:18</span>
-            <button onclick="toggleGameSounds()" class="game-sound-mute-btn bg-black/60 border border-purple-500/60 rounded-lg px-2 py-1 text-[10px] font-bold text-yellow-300" title="Silencia só os sons de começar, acertou, errou, empate e campeão — os sons do sistema e a música continuam">🔊 Sons do jogo: ON</button>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v20/12 23:52</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -1394,6 +1405,8 @@ Prata`;
       lastScoreEdit: null, // último ajuste manual de pontos {jogador, delta, at} — mostra o flash AJUSTE! -100/+50
       turnViaPass: false, // true quando a vez foi passada (não apertada) — muda o texto do aviso central
       timerDuration: 20,
+      answerDuration: 20, // tempo para responder depois de apertar o botão
+      answerPhase: false, // true = timer contando o tempo de resposta de quem apertou
       timeLeft: 20,
       timerRunning: false,
       timeupResolved: false, // true quando a pergunta já foi julgada/revelada — o APERTEM não volta
@@ -1429,6 +1442,7 @@ Prata`;
     };
 
     let timerInterval = null;
+    let presenterTab = 'quiz';
     let countdownInterval = null;
     let countdownDeadline = null;
     let stutterInterval = null;
@@ -2222,6 +2236,9 @@ Prata`;
         case 'UPDATE_TIMER_DURATION':
           updateTimerDuration(cmd.duration);
           break;
+        case 'UPDATE_ANSWER_DURATION':
+          updateAnswerDuration(cmd.duration);
+          break;
         case 'TOGGLE_TIMER_PAUSE':
           toggleTimerPause();
           break;
@@ -2375,6 +2392,9 @@ Prata`;
         return;
       }
 
+      // Botão só vale durante a pergunta/música — fora disso, ignora
+      if (appState.mode !== 'quiz' && appState.mode !== 'music') return;
+
       // Se alguém já apertou e está travado, ignora o outro botão!
       if (appState.buzzedPlayer !== null) return;
 
@@ -2403,6 +2423,7 @@ Prata`;
       appState.lastBuzzedPlayer = playerNum;
       appState.turnViaPass = false;
       stopTimer();
+      startAnswerTimer(); // timer novo: tempo para responder
 
       // Se estiver tocando música, pausa para o jogador cantar/responder!
       if (appState.mode === 'music' && appState.music.isPlaying) {
@@ -2421,9 +2442,8 @@ Prata`;
       }
       appState.buzzedPlayer = null;
       appState.turnViaPass = false;
-      if (appState.mode === 'quiz' && appState.timeLeft > 0) {
-        startTimer();
-      }
+      stopTimer(); appState.answerPhase = false; appState.timeLeft = 0;
+
       // Reabriu o botão: um novo aperto é esperado, o APERTEM pode voltar
       appState.timeupResolved = false;
       broadcastState();
@@ -2438,6 +2458,7 @@ Prata`;
 
       const p = appState.buzzedPlayer;
       if (!p) return;
+      stopTimer(); appState.answerPhase = false;
 
       if (isCorrect) {
         appState.players[p].score += 100;
@@ -2518,6 +2539,7 @@ Prata`;
       appState.buzzedPlayer = other;
       appState.lastBuzzedPlayer = other;
       appState.turnViaPass = true;
+      startAnswerTimer();
       showToast(`🔄 Passou a vez para ${appState.players[other].name}!`, 'info');
       broadcastState();
       renderAllUI();
@@ -2679,6 +2701,8 @@ Prata`;
 
     function startOrShowCurrentQuestion() {
       if (appState.role === 'presenter') {
+        // Na aba da música, Começar inicia a música — não as perguntas
+        if (presenterTab === 'music') { playMusicRound(); return; }
         sendActionToHost({ type: 'SHOW_QUESTION' });
         return;
       }
@@ -2823,7 +2847,18 @@ Prata`;
           appState.timeLeft = 0;
           stopTimer();
           playSound('wrong');
-          showToast('⏰ TEMPO ESGOTADO! Aperte o botão agora!', 'error');
+          if (appState.answerPhase && appState.buzzedPlayer !== null) {
+            // Tempo de resposta acabou: perde a vez, o outro pode apertar
+            const quem = appState.buzzedPlayer;
+            appState.answerPhase = false;
+            appState.lockedOutPlayer = quem;
+            appState.buzzedPlayer = null;
+            appState.turnViaPass = false;
+            showToast('⏰ ' + appState.players[quem].name + ' não respondeu a tempo! O outro pode apertar!', 'error');
+          } else {
+            appState.answerPhase = false;
+            showToast('⏰ TEMPO ESGOTADO! Aperte o botão agora!', 'error');
+          }
           renderAllUI(); // mostra o banner APERTEM! na TV
         }
 
@@ -2843,7 +2878,7 @@ Prata`;
     /* Música nova: o timer volta para o tempo cheio, parado, para o
        apresentador iniciar quando quiser (vale para quiz e música). */
     function resetTimerForNewRound() {
-      stopTimer();
+      stopTimer(); appState.answerPhase = false;
       appState.timeLeft = appState.timerDuration;
       appState.timeupResolved = false;
     }
@@ -2875,6 +2910,25 @@ Prata`;
         broadcastState();
         renderAllUI();
       }
+    }
+
+    function updateAnswerDuration(val) {
+      const num = parseInt(val, 10) || 20;
+      if (appState.role === 'presenter') {
+        sendActionToHost({ type: 'UPDATE_ANSWER_DURATION', duration: num });
+        appState.answerDuration = num;
+        return;
+      }
+      appState.answerDuration = num;
+      broadcastState();
+      renderAllUI();
+    }
+
+    // Apertou o botão: começa o timer de resposta (configurável, padrão 20s)
+    function startAnswerTimer() {
+      appState.answerPhase = true;
+      appState.timeLeft = appState.answerDuration || 20;
+      startTimer();
     }
 
     function updateTimerDuration(val) {
@@ -3650,6 +3704,7 @@ Prata`;
     let fireworksTimer = null;
 
     function playGameSound(name) {
+      if (appState.role === 'presenter') return; // sons só na TV; o celular só controla o mudo
       if (appState.gameSoundsMuted) return;
       const src = (typeof GAME_SOUND_DATA !== 'undefined' && GAME_SOUND_DATA[name]) || null;
       if (!src) return;
@@ -3780,7 +3835,7 @@ Prata`;
 
     function playSound(type) {
       // No modo apresentador, o som principal sai na caixa da TV (palco)
-      if (appState.role === 'presenter' && type !== 'applause') {
+      if (appState.role === 'presenter') {
         return;
       }
       unlockAudioContext();
@@ -4112,6 +4167,8 @@ Prata`;
       /* Tempo do timer: o seletor acompanha o valor valendo no jogo */
       const timerSelect = document.getElementById('timer-duration-select');
       if (timerSelect && document.activeElement !== timerSelect) timerSelect.value = String(appState.timerDuration);
+      const answerSelect = document.getElementById('answer-duration-select');
+      if (answerSelect && document.activeElement !== answerSelect) answerSelect.value = String(appState.answerDuration || 20);
       /* Atalhos do total por rodada: destaca o total da rodada atual */
       document.querySelectorAll('[data-quiz-round]').forEach((btn) => {
         btn.dataset.active = String((parseInt(btn.dataset.quizRound, 10) || 0) === (appState.quizRoundSize || 0));
@@ -4332,6 +4389,7 @@ Prata`;
     }
 
     function switchPresenterTab(tabName) {
+      presenterTab = tabName;
       const tabs = ['quiz', 'music', 'players', 'bank'];
       tabs.forEach(t => {
         document.getElementById(`presenter-tab-${t}`).classList.toggle('hidden', t !== tabName);
