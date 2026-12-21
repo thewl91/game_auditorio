@@ -726,7 +726,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v21/12 07:45</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v21/12 09:50</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -1729,6 +1729,17 @@ Prata`;
       // destrava o áudio (necessário para os sons e a música na TV)
       const unlockOnFirstTap = () => { unlockAudioContext(); document.removeEventListener('pointerdown', unlockOnFirstTap); };
       document.addEventListener('pointerdown', unlockOnFirstTap);
+
+      // QR do apresentador gerado já na abertura (não espera escolher o
+      // papel) e conferido de novo: se o desenho falhar na TV, tenta outra vez
+      generateRoomQrCodes('GAMESHOW');
+      let qrTries = 0;
+      const qrRetry = setInterval(() => {
+        qrTries++;
+        const box = document.getElementById('lobby-qrcode');
+        if ((box && box.querySelector('img,canvas,table')) || qrTries > 10) { clearInterval(qrRetry); return; }
+        generateRoomQrCodes('GAMESHOW');
+      }, 1500);
 
       // Verifica se o celular abriu via QR Code (?papel=apresentador ou ?host=...)
       const urlParams = new URLSearchParams(window.location.search);
