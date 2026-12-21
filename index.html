@@ -726,7 +726,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v21/12 00:47</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v21/12 07:45</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -2403,6 +2403,9 @@ Prata`;
       // Botão só vale durante a pergunta/música — fora disso, ignora
       if (appState.mode !== 'quiz' && appState.mode !== 'music') return;
 
+      // Os dois já estouraram o tempo nesta pergunta: ninguém reaperta
+      if (appState.timeupResolved) return;
+
       // Se alguém já apertou e está travado, ignora o outro botão!
       if (appState.buzzedPlayer !== null) return;
 
@@ -2868,6 +2871,7 @@ Prata`;
               appState.answerPhase = false;
               appState.buzzedPlayer = null;
               appState.turnViaPass = false;
+              appState.timeupResolved = true; // os dois estouraram: APERTEM não volta, ninguém reaperta
               showToast('⏰ Ninguém respondeu a tempo! Apresentador: pode pular a pergunta.', 'error');
             }
           } else {
