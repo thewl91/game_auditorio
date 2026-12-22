@@ -726,7 +726,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v21/12 10:10</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v22/12 08:10</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -820,54 +820,6 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             </div>
           </div>
 
-          <!-- 3. ESTADO JOGO "QUAL É A MÚSICA?" NO PALCO -->
-          <div id="stage-music-panel" class="hidden text-center space-y-6">
-            <div class="inline-flex items-center gap-2 bg-pink-600/30 border border-pink-400/50 text-pink-200 px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold uppercase">
-              🎵 Desafio Musical • Qual é a Música?
-            </div>
-
-            <h2 id="tv-music-status-title" class="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-pink-400 to-cyan-300">
-              OUÇA COM ATENÇÃO E APERTE O BOTÃO!
-            </h2>
-
-            <!-- Equalizador Animado de Palco -->
-            <div id="music-visualizer" class="flex items-end justify-center gap-2 h-24 sm:h-32 py-2">
-              <div class="w-3 sm:w-4 bg-yellow-400 rounded-t-lg equalizer-bar h-full" style="animation-delay: 0.05s"></div>
-              <div class="w-3 sm:w-4 bg-pink-500 rounded-t-lg equalizer-bar h-4/5" style="animation-delay: 0.15s"></div>
-              <div class="w-3 sm:w-4 bg-cyan-400 rounded-t-lg equalizer-bar h-full" style="animation-delay: 0.25s"></div>
-              <div class="w-3 sm:w-4 bg-purple-400 rounded-t-lg equalizer-bar h-3/5" style="animation-delay: 0.1s"></div>
-              <div class="w-3 sm:w-4 bg-yellow-300 rounded-t-lg equalizer-bar h-full" style="animation-delay: 0.3s"></div>
-              <div class="w-3 sm:w-4 bg-emerald-400 rounded-t-lg equalizer-bar h-4/5" style="animation-delay: 0.2s"></div>
-              <div class="w-3 sm:w-4 bg-pink-400 rounded-t-lg equalizer-bar h-full" style="animation-delay: 0.35s"></div>
-              <div class="w-3 sm:w-4 bg-blue-400 rounded-t-lg equalizer-bar h-3/4" style="animation-delay: 0.12s"></div>
-            </div>
-
-            <!-- Indicador de Distorção vs Som Normal -->
-            <div class="flex justify-center">
-              <div id="tv-distortion-badge" class="bg-red-600/90 border-2 border-red-300 text-white font-black px-6 py-2.5 rounded-2xl text-sm sm:text-lg shadow-lg">
-                🎛️ ÁUDIO DISTORCIDO ATIVO!
-              </div>
-            </div>
-
-            <!-- Aviso de propaganda do YouTube (o som é silenciado até a música voltar) -->
-            <div class="flex justify-center">
-              <div id="tv-ad-banner" class="hidden bg-amber-500/95 border-2 border-amber-200 text-black font-black px-6 py-2.5 rounded-2xl text-sm sm:text-lg shadow-lg">
-                📺 PROPAGANDA DO YOUTUBE — A MÚSICA COMEÇA EM SEGUIDA!
-              </div>
-            </div>
-
-            <!-- Revelação do Nome da Música na TV -->
-            <div id="tv-music-reveal-box" class="hidden bg-emerald-950/90 border-2 border-emerald-400 rounded-3xl p-6 max-w-2xl mx-auto">
-              <div class="text-xs font-extrabold uppercase text-emerald-300 mb-1">A Música Era:</div>
-              <div id="tv-music-reveal-title" class="text-2xl sm:text-4xl font-black text-white">---</div>
-            </div>
-
-            <!-- Player YouTube (só áudio): fica fora da tela para os jogadores não verem o vídeo/título — o apresentador acompanha o status no celular -->
-            <div id="youtube-player-wrapper" style="position:absolute; left:-9999px; top:0; width:200px; height:200px; opacity:0; pointer-events:none; overflow:hidden;">
-              <div id="yt-player"></div>
-            </div>
-          </div>
-
           <!-- 4. ESTADO TELA FINAL DE VITÓRIA / PÓDIO -->
           <div id="stage-victory-panel" class="hidden text-center space-y-6 py-6">
             <div class="text-6xl sm:text-8xl animate-bounce">🏆</div>
@@ -943,9 +895,9 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             <button onclick="switchPresenterTab('quiz')" id="tab-btn-quiz" class="px-3 py-2 rounded-xl text-xs font-black bg-yellow-500 text-black transition">
               ❓ Quiz (P&amp;R)
             </button>
-            <button onclick="switchPresenterTab('music')" id="tab-btn-music" class="px-3 py-2 rounded-xl text-xs font-black text-purple-200 hover:bg-purple-800/50 transition">
+            <a href="musica.html?papel=apresentador" class="px-3 py-2 rounded-xl text-xs font-black text-purple-200 hover:bg-purple-800/50 transition" style="text-decoration:none">
               🎵 Qual é a Música
-            </button>
+            </a>
             <button onclick="switchPresenterTab('players')" id="tab-btn-players" class="px-3 py-2 rounded-xl text-xs font-black text-purple-200 hover:bg-purple-800/50 transition">
               👥 Jogadores
             </button>
@@ -1055,155 +1007,6 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 
         </div>
 
-        <!-- =============================================================== -->
-        <!-- ABA 2: QUAL É A MÚSICA (YOUTUBE + DISTORÇÃO EM TEMPO REAL)      -->
-        <!-- =============================================================== -->
-        <div id="presenter-tab-music" class="hidden space-y-4">
-          <div class="bg-pink-950/40 border border-pink-500/40 rounded-2xl p-4 space-y-3">
-            <h3 class="text-sm sm:text-base font-black text-pink-300">🎵 Carregar Música do YouTube ou Arquivo Local (MP3/WAV)</h3>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <!-- Entrada YouTube -->
-              <div class="space-y-2 bg-black/40 p-3 rounded-xl border border-purple-700/40">
-                <label class="text-xs font-bold text-purple-200 block">1. Link ou ID do YouTube + Nome Secreto da Música:</label>
-                <input id="yt-url-input" type="text" placeholder="Cole link do YouTube (ex: https://youtu.be/dQw4w9WgXcQ)" class="w-full bg-black/70 border border-purple-500/50 rounded-xl px-3 py-2 text-xs text-white" />
-                <div class="flex gap-2">
-                  <input id="yt-title-input" type="text" placeholder="Nome da Música (para revelar depois)" class="flex-1 bg-black/70 border border-purple-500/50 rounded-xl px-3 py-2 text-xs text-white" />
-                  <button onclick="loadYouTubeTrack()" class="bg-red-600 hover:bg-red-500 text-white font-black px-4 py-2 rounded-xl text-xs whitespace-nowrap">
-                    ▶️ Carregar YT
-                  </button>
-                </div>
-              </div>
-
-              <!-- Entrada Arquivo MP3/WAV Local (Distorção Web Audio DSP Completa) -->
-              <div class="space-y-2 bg-black/40 p-3 rounded-xl border border-purple-700/40">
-                <label class="text-xs font-bold text-purple-200 block">2. Ou Arquivo de Áudio MP3/WAV (Distorção DSP Profissional):</label>
-                <input id="local-audio-file" type="file" accept="audio/*" onchange="loadLocalAudioFile(event)" class="w-full text-xs text-purple-200 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-pink-600 file:text-white hover:file:bg-pink-500" />
-                <p class="text-[11px] text-purple-300">Suporta filtro robótico, telefone, eco e pitch em tempo real sem restrições de embed!</p>
-              </div>
-            </div>
-
-            <!-- Playlist Rápida Pré-configurada -->
-            <div class="pt-1">
-              <div class="text-xs font-bold text-purple-300 mb-1.5">⚡ Músicas Prontas para Teste Rápido (YouTube):</div>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="quickSelectMusic('fJ9rUzIMcZQ', 'Queen - Bohemian Rhapsody')" class="bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 px-3 py-1.5 rounded-xl text-xs font-bold">🎸 Bohemian Rhapsody</button>
-                <button onclick="quickSelectMusic('Zi_XLOBDo_Y', 'Michael Jackson - Billie Jean')" class="bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 px-3 py-1.5 rounded-xl text-xs font-bold">🕺 Billie Jean</button>
-                <button onclick="quickSelectMusic('9bZkp7q19f0', 'PSY - Gangnam Style')" class="bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 px-3 py-1.5 rounded-xl text-xs font-bold">🐴 Gangnam Style</button>
-                <button onclick="quickSelectMusic('kJQP7kiw5Fk', 'Luis Fonsi - Despacito')" class="bg-purple-900/80 hover:bg-purple-800 border border-purple-500/40 px-3 py-1.5 rounded-xl text-xs font-bold">💃 Despacito</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- LISTA DE MÚSICAS (vários links, como as perguntas) -->
-          <div class="bg-black/60 border-2 border-pink-500/40 rounded-2xl p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="text-sm sm:text-base font-black text-pink-300">🎵 Lista de Músicas do Show</h4>
-              <button onclick="addMusicToBank()" class="bg-pink-600 hover:bg-pink-500 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
-                ➕ Adicionar link acima à lista
-              </button>
-            </div>
-            <p class="text-[11px] text-purple-300">Cole o link no campo 1 acima, dê um nome e adicione. Depois é só ir passando: apertou, respondeu, próxima música.</p>
-            <!-- Sorteio da rodada: quantas músicas entram na partida -->
-            <div class="flex flex-wrap items-center gap-2 bg-pink-950/40 border border-pink-500/40 rounded-2xl p-3">
-              <span class="text-xs font-bold text-pink-200">🎲 Músicas por rodada:</span>
-              <div class="flex gap-1.5">
-                <button onclick="drawMusicRound(5)" data-music-round="5" class="preset-btn bg-pink-900/80 hover:bg-pink-800 border border-pink-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">5</button>
-                <button onclick="drawMusicRound(10)" data-music-round="10" class="preset-btn bg-pink-900/80 hover:bg-pink-800 border border-pink-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">10</button>
-                <button onclick="drawMusicRound(20)" data-music-round="20" class="preset-btn bg-pink-900/80 hover:bg-pink-800 border border-pink-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">20</button>
-                <button onclick="drawMusicRound(50)" data-music-round="50" class="preset-btn bg-pink-900/80 hover:bg-pink-800 border border-pink-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">50</button>
-                <button onclick="drawMusicRound(0)" data-music-round="0" class="preset-btn bg-pink-900/80 hover:bg-pink-800 border border-pink-500/40 text-white font-black px-3 py-1.5 rounded-xl text-xs">Todas</button>
-              </div>
-              <span class="text-[11px] text-purple-300">ou outro total:</span>
-              <input id="music-round-size" type="number" min="0" step="1" placeholder="todas" class="w-20 bg-black/70 border border-pink-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300 text-center" />
-              <button onclick="drawMusicRound(document.getElementById('music-round-size').value)" class="bg-pink-600 hover:bg-pink-500 text-white font-black px-4 py-2 rounded-xl text-xs shadow">
-                🎲 Sortear Rodada
-              </button>
-            </div>
-            <div id="music-bank-list" class="space-y-2">
-              <!-- Preenchido via JS -->
-            </div>
-          </div>
-
-          <!-- MESA DE DISTORÇÃO EM TEMPO REAL -->
-          <div class="bg-black/60 border-2 border-cyan-500/40 rounded-2xl p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h4 class="text-sm sm:text-base font-black text-cyan-300">🎛️ Mesa de Distorção ao Vivo</h4>
-                <p class="text-xs text-gray-300">Altere os efeitos enquanto a música toca e clique em <strong>TOCAR NORMAL</strong> para revelar!</p>
-              </div>
-              <span id="music-current-name-presenter" class="bg-purple-900 text-yellow-300 font-bold px-3 py-1 rounded-xl text-xs">
-                Nenhuma música selecionada
-              </span>
-              <span id="music-status-presenter" class="font-bold px-3 py-1 rounded-xl text-xs bg-gray-800 text-gray-300">
-                — Nenhuma música
-              </span>
-            </div>
-
-            <!-- Controles de Efeito -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div class="bg-purple-950/60 p-3 rounded-xl border border-purple-700/40">
-                <label class="text-xs font-bold text-cyan-200 flex justify-between mb-1">
-                  <span>Velocidade / Pitch:</span>
-                  <span id="rate-label" class="text-yellow-300">0.65x (Grave Lento)</span>
-                </label>
-                <input id="music-rate-slider" type="range" min="0.5" max="2.0" step="0.05" value="0.65" oninput="updateDistortionParams()" class="w-full accent-cyan-400" />
-                <div class="flex justify-between text-[10px] text-gray-400 mt-1">
-                  <span>0.5x Monstro</span>
-                  <span>1.0x Normal</span>
-                  <span>2.0x Esquilo</span>
-                </div>
-              </div>
-
-              <div class="bg-purple-950/60 p-3 rounded-xl border border-purple-700/40">
-                <label class="text-xs font-bold text-cyan-200 block mb-1">Tipo de Distorção / Corte:</label>
-                <select id="distortion-mode-select" onchange="updateDistortionParams()" class="w-full bg-black/80 border border-cyan-500/40 rounded-xl px-3 py-2 text-xs font-bold text-white">
-                  <option value="slow_chop">🌀 Lento + Picotado (Rádio Falhando)</option>
-                  <option value="chipmunk">🐿️ Voz de Esquilo (Acelerado 1.75x)</option>
-                  <option value="monster">👹 Voz de Monstro (Grave 0.55x)</option>
-                  <option value="robot_overdrive">🤖 Robô Overdrive + Eco (MP3/DSP)</option>
-                  <option value="stutter_fast">⚡ Corte Rítmico Rápido (Tremolo)</option>
-                </select>
-              </div>
-
-              <div class="bg-purple-950/60 p-3 rounded-xl border border-purple-700/40 flex flex-col justify-center gap-2">
-                <button onclick="setMusicDistortedMode(true)" id="btn-mode-distorted" class="w-full bg-red-600 hover:bg-red-500 text-white font-black py-2 px-3 rounded-xl text-xs shadow">
-                  🎛️ TOCAR DISTORCIDA
-                </button>
-                <button onclick="setMusicDistortedMode(false)" id="btn-mode-normal" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-3 rounded-xl text-xs shadow">
-                  ✨ TOCAR NORMAL (ORIGINAL)
-                </button>
-              </div>
-            </div>
-
-            <!-- Botões de Transporte da Música -->
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
-              <button onclick="startTimerRound()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
-                ⏱️ Iniciar Tempo
-              </button>
-              <button onclick="playMusicRound()" class="bg-pink-600 hover:bg-pink-500 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
-                ▶️ Tocar Música
-              </button>
-              <button onclick="pauseMusicRound()" class="bg-gray-700 hover:bg-gray-600 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
-                ⏸️ Pausar
-              </button>
-              <button onclick="nextMusic()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
-                ⏭️ Próxima Música
-              </button>
-              <button onclick="revealMusicOnTv()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
-                🎉 Revelar Música na TV
-              </button>
-              <button onclick="finishGameShowVictory()" class="bg-purple-700 hover:bg-purple-600 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
-                🏆 Encerrar &amp; Pódio
-              </button>
-              <button onclick="resetFullGame()" class="bg-slate-700 hover:bg-slate-600 text-white font-black py-3 rounded-2xl text-xs sm:text-sm shadow-lg">
-                🏠 Tela Inicial
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- =============================================================== -->
         <!-- ABA 3: CADASTRO DE JOGADORES                                    -->
         <!-- =============================================================== -->
         <div id="presenter-tab-players" class="hidden space-y-4">
@@ -2021,8 +1824,7 @@ Prata`;
       document.getElementById('input-p2-name').value = appState.players[2].name;
       document.getElementById('input-p2-avatar').value = appState.players[2].avatar;
 
-      loadYouTubeApiScript();
-      renderAllUI();
+      renderAllUI(); // sem YouTube aqui: a música tem página própria (musica.html)
     }
 
     function broadcastState() {
@@ -4120,7 +3922,7 @@ Prata`;
 
       lobbyPanel.classList.add('hidden');
       quizPanel.classList.add('hidden');
-      musicPanel.classList.add('hidden');
+      if (musicPanel) musicPanel.classList.add('hidden');
       victoryPanel.classList.add('hidden');
 
       const modeBadge = document.getElementById('stage-mode-badge');
@@ -4135,10 +3937,11 @@ Prata`;
         modeBadge.textContent = appState.isTiebreak ? '⚡ DESEMPATE' : '❓ QUIZ DE AUDITÓRIO';
         renderQuizStage();
       } else if (appState.mode === 'music') {
-        musicPanel.classList.remove('hidden');
-        modeBadge.textContent = '🎵 QUAL É A MÚSICA?';
-        counterBadge.textContent = appState.music.isDistorted ? 'Áudio Distorcido' : 'Áudio Original';
-        renderMusicStage();
+        // A música roda na página própria: aqui só avisa (feche esta aba
+        // na TV e abra musica.html para o desafio musical)
+        lobbyPanel.classList.remove('hidden');
+        modeBadge.textContent = '🎵 QUAL É A MÚSICA? — abra musica.html nesta TV';
+        counterBadge.textContent = 'Página separada';
       } else if (appState.mode === 'victory') {
         victoryPanel.classList.remove('hidden');
         modeBadge.textContent = '🏆 RESULTADO FINAL';
@@ -4420,10 +4223,12 @@ Prata`;
 
     function switchPresenterTab(tabName) {
       presenterTab = tabName;
-      const tabs = ['quiz', 'music', 'players', 'bank'];
+      const tabs = ['quiz', 'players', 'bank'];
       tabs.forEach(t => {
-        document.getElementById(`presenter-tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const painel = document.getElementById(`presenter-tab-${t}`);
+        if (painel) painel.classList.toggle('hidden', t !== tabName);
         const btn = document.getElementById(`tab-btn-${t}`);
+        if (!btn) return;
         if (t === tabName) {
           btn.className = 'px-3 py-2 rounded-xl text-xs font-black bg-yellow-500 text-black transition';
         } else {
