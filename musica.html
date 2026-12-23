@@ -726,7 +726,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 13:50 música</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 14:20 música</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -1463,6 +1463,7 @@ Prata`;
     let lastResetPedidoSeq = ''; // último pedido de zerar placar já executado
     let lastPlayersPedidoSeq = ''; // último pedido de nomes já aplicado
     let lastPerguntasPedidoSeq = ''; // último pedido de perguntas já aplicado
+    let lastMusicasPedidoSeq = ''; // último pedido de músicas já aplicado
     let lastPularPedidoSeq = ''; // último pedido de pular já visto
     let lastSkipSeq = ''; // último pulo já aplicado (comando ou pedido: vale 1 vez só)
     let buttonTestOpen = false; // teste de botões aberto nesta tela
@@ -1634,6 +1635,18 @@ Prata`;
           appState.questionRevealed = false;
           saveQuestionsRawText(req.questions); // a TV guarda o banco novo no aparelho
           broadcastState();
+          renderAllUI();
+        });
+
+        // Pedido de músicas: a lista viaja por aqui (o estado leve não
+        // carrega mais o banco), então TV e apresentador veem a mesma lista.
+        FB.db.ref(GS_PATH + '/pedidos/musicas').on('value', (snap) => {
+          const req = snap.val();
+          if (!req || !req.seq || req.seq === lastMusicasPedidoSeq) return;
+          lastMusicasPedidoSeq = req.seq;
+          if (!Array.isArray(req.musicBank)) return;
+          appState.musicBank = req.musicBank;
+          try { localStorage.setItem('show_auditorio_music_bank', JSON.stringify(appState.musicBank)); } catch (e) {}
           renderAllUI();
         });
 
@@ -3217,7 +3230,10 @@ Prata`;
         return;
       }
       if (appState.role === 'presenter') {
-        sendActionToHost({ type: 'MUSIC_ADD_TO_BANK', youtubeId: videoId, title });
+        if (!Array.isArray(appState.musicBank)) appState.musicBank = [];
+        appState.musicBank.push({ title, youtubeId: videoId });
+        saveMusicBank();
+        renderAllUI();
       } else {
         if (!Array.isArray(appState.musicBank)) appState.musicBank = [];
         appState.musicBank.push({ title, youtubeId: videoId });
@@ -3323,6 +3339,11 @@ Prata`;
 
     function saveMusicBank() {
       try { localStorage.setItem('show_auditorio_music_bank', JSON.stringify(appState.musicBank || [])); } catch (e) { /* sem storage */ }
+      if (FB.db) {
+        const seq = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        lastMusicasPedidoSeq = seq; // não reaplicar o próprio pedido
+        FB.db.ref(GS_PATH + '/pedidos/musicas').set({ musicBank: appState.musicBank || [], seq, enviadoEm: Date.now() });
+      }
     }
 
     function renderMusicBank() {
