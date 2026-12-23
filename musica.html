@@ -726,7 +726,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 13:35 música</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 13:45 música</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -1923,7 +1923,7 @@ Prata`;
     function updateParsedCountBadge() {
       const badge = document.getElementById('parsed-count-badge');
       if (badge) {
-        badge.textContent = `✅ ${appState.questions.length} perguntas prontas no banco`;
+        badge.textContent = '';
       }
     }
 
@@ -4133,7 +4133,7 @@ Prata`;
       if (appState.mode === 'lobby') {
         lobbyPanel.classList.remove('hidden');
         modeBadge.textContent = '🎪 AGUARDANDO INÍCIO';
-        counterBadge.textContent = `${appState.questions.length} perguntas carregadas`;
+        counterBadge.textContent = `${(appState.musicBank || []).length} músicas carregadas`;
       } else if (appState.mode === 'quiz') {
         quizPanel.classList.remove('hidden');
         modeBadge.textContent = appState.isTiebreak ? '⚡ DESEMPATE' : '❓ QUIZ DE AUDITÓRIO';
@@ -4193,7 +4193,7 @@ Prata`;
 
       // 6. Campos "por rodada" do apresentador (sincronizam com o sorteio atual)
       const quizBankCount = document.getElementById('quiz-bank-count');
-      if (quizBankCount) quizBankCount.textContent = `Banco: ${appState.questions.length} pergunta(s) — a rodada sorteia no máximo o total do banco.`;
+      if (quizBankCount) quizBankCount.textContent = '';
       const quizRoundInput = document.getElementById('quiz-round-size');
       if (quizRoundInput && document.activeElement !== quizRoundInput) quizRoundInput.value = appState.quizRoundSize ? String(appState.quizRoundSize) : '';
       const musicRoundInput = document.getElementById('music-round-size');
