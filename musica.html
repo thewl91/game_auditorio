@@ -369,6 +369,33 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
       border: 1px solid rgba(201, 162, 39, 0.35) !important;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5) !important;
     }
+
+    /* ===== ADAPTAVEL A QUALQUER TELA (celular, tablet, notebook, TV) ===== */
+    html, body { max-width: 100%; overflow-x: hidden; }
+    img, canvas, video, iframe { max-width: 100%; }
+    #main-app, main, section { max-width: 100%; }
+    #tv-question-text { font-size: clamp(1.15rem, 2.2vh + 1.4vw, 2.2rem); line-height: 1.25; overflow-wrap: break-word; }
+    #tv-options-grid > div > span:nth-child(2) { font-size: clamp(0.95rem, 1.6vh + 0.9vw, 1.5rem); overflow-wrap: break-word; }
+    @media (max-width: 640px) {
+      #tv-options-grid { grid-template-columns: 1fr !important; }
+      #main-app > section .grid { grid-template-columns: 1fr 1fr !important; }
+      button { min-height: 2.75rem; }
+      input, select, textarea { font-size: 16px !important; }
+      h1 { font-size: clamp(1.8rem, 9vw, 3rem) !important; }
+    }
+    @media (min-width: 641px) and (max-width: 1023px) {
+      #tv-options-grid { grid-template-columns: 1fr 1fr !important; }
+    }
+    @media (min-width: 1600px) {
+      #tv-question-text { font-size: clamp(2rem, 3vh + 1.2vw, 3rem); }
+      #tv-options-grid > div > span:nth-child(2) { font-size: clamp(1.4rem, 2vh + 0.8vw, 2rem); }
+      #p1-score-display, #p2-score-display { font-size: 3rem !important; }
+      #p1-name-display, #p2-name-display { font-size: 1.75rem !important; }
+    }
+    @media (orientation: portrait) and (max-width: 1023px) {
+      body.tv-fit { height: auto; overflow-y: auto; }
+      #stage-tv-view { min-height: 0 !important; }
+    }
   </style>
 </head>
 <body class="stage-lights select-none">
@@ -726,7 +753,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 14:50 música</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 17:50 música</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
