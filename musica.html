@@ -726,7 +726,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 14:20 música</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 14:50 música</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -3246,10 +3246,9 @@ Prata`;
     }
 
     function removeMusicFromBank(index) {
-      if (appState.role === 'presenter') {
-        sendActionToHost({ type: 'MUSIC_REMOVE_FROM_BANK', index });
-        return;
-      }
+      // Apresentador remove direto na lista e grava pelo pedido de músicas
+      // (igual ao adicionar) — sem comando, senão a TV removeria outra
+      // música pelo mesmo índice. Funciona com a TV fechada também.
       const bank = Array.isArray(appState.musicBank) ? appState.musicBank : [];
       if (index < 0 || index >= bank.length) return;
       const removed = bank.splice(index, 1)[0];
