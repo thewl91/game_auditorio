@@ -733,7 +733,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 13:35</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 17:35</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -2414,10 +2414,15 @@ Prata`;
     function activeMusicBank() {
       return Array.isArray(appState.roundMusic) && appState.roundMusic.length ? appState.roundMusic : appState.musicBank;
     }
-    /* Pergunta pulada CONTA na rodada: rodada de 10 continua 10 mesmo
-       pulando 3 (a posição avança, o total não diminui). */
-    function countableTotal(list, skipped) { return list.length; }
-    function countablePosition(list, skipped, idx) { return Math.min(idx + 1, list.length); }
+    /* Só pergunta RESPONDIDA conta na rodada: pulada sem resposta sai da
+       contagem e entra uma substituta sorteada do banco (mesmo tema),
+       então rodada de 10 tem 10 respondidas mesmo pulando algumas. */
+    function countableTotal(list, skipped) { return Math.max(0, list.length - skipped.length); }
+    function countablePosition(list, skipped, idx) {
+      let pos = 0;
+      for (let i = 0; i <= idx && i < list.length; i++) if (!skipped.includes(i)) pos++;
+      return Math.min(Math.max(pos, 1), Math.max(countableTotal(list, skipped), 1));
+    }
     function lastCountableIndex(list, skipped) {
       for (let i = list.length - 1; i >= 0; i--) if (!skipped.includes(i)) return i;
       return -1;
@@ -2662,10 +2667,19 @@ Prata`;
         finishGameShowVictory();
         return;
       }
-      /* Pergunta pulada SEM resposta (ninguém foi julgado nela) não conta
-         no total da rodada: sai da contagem e o pódio chega mais cedo. */
+      /* Pergunta pulada SEM resposta não conta como respondida: sai da
+         contagem e uma substituta do banco (mesmo tema) entra no fim da
+         rodada, pra rodada terminar com o total de respondidas pedido. */
       if (!appState.questionJudged && !appState.skippedQuiz.includes(appState.currentQuestionIndex)) {
         appState.skippedQuiz.push(appState.currentQuestionIndex);
+        if (Array.isArray(appState.roundQuestions) && appState.roundQuestions.length) {
+          const tema = appState.quizTheme || '';
+          const naRodada = new Set(appState.roundQuestions.map(q => q.question));
+          const candidatas = (appState.questions || []).filter(q => (!tema || (q.tema || '') === tema) && !naRodada.has(q.question));
+          if (candidatas.length) {
+            appState.roundQuestions = appState.roundQuestions.concat([candidatas[Math.floor(Math.random() * candidatas.length)]]);
+          }
+        }
       }
       const list = activeQuestions();
       let next = appState.currentQuestionIndex + 1;
