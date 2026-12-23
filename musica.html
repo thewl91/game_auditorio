@@ -462,7 +462,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             </div>
             <h2 class="text-2xl font-black text-white mb-2">2. Celular do Apresentador</h2>
             <p class="text-sm text-purple-200 leading-relaxed mb-4">
-              Escaneie o QR Code na tela da TV para controlar perguntas, ver respostas certas, distorcer músicas e validar pontos. Não precisa de código: a sala é única no Firebase.
+              Escaneie o QR Code na tela da TV para controlar as músicas, distorcer o áudio e validar pontos. Não precisa de código: a sala é única no Firebase.
             </p>
             <div class="flex gap-2 mb-4">
               <input id="manual-room-code" type="text" placeholder="Sala única Firebase — sem código" class="flex-1 bg-black/50 border border-purple-500/50 rounded-xl px-4 py-3 text-white font-bold uppercase text-sm focus:outline-none focus:border-yellow-400" />
@@ -584,8 +584,8 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <button onclick="togglePresenterSettings(false)" class="bg-slate-700 hover:bg-slate-600 text-white font-black px-4 py-2.5 rounded-xl text-xs shadow">✖ Fechar</button>
         </div>
 
-        <!-- Sorteio da rodada: quantas perguntas entram na partida -->
-        <div class="bg-purple-950/60 border border-purple-700/40 rounded-2xl p-4 space-y-2">
+        <!-- Sorteio da rodada de perguntas: removido do Game Music -->
+        <div class="bg-purple-950/60 border border-purple-700/40 rounded-2xl p-4 space-y-2" style="display:none">
           <span class="text-xs font-bold text-purple-200">🎲 Perguntas por rodada:</span>
           <div class="flex flex-wrap items-center gap-2">
             <div class="flex gap-1.5">
@@ -726,7 +726,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 13:45 música</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 13:50 música</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -777,7 +777,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
                 <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 drop-shadow-[0_5px_25px_rgba(234_179_8/0.4)]">GAME MUSIC</h1>
                 <h2 class="text-xl sm:text-2xl font-black text-yellow-300">Bem-vindos!</h2>
                 <p class="text-sm sm:text-base text-purple-200 max-w-2xl mx-auto">
-                  🎪 Tela de espera — o apresentador organiza o jogo (jogadores, sorteio das perguntas) e toca em Começar quando estiver pronto.
+                  🎪 Tela de espera — o apresentador organiza o jogo (jogadores, sorteio das músicas) e toca em Começar quando estiver pronto.
                 </p>
                 <div>
                   <button onclick="startOrShowCurrentQuestion()" class="gold-gradient text-black font-black py-3.5 px-8 rounded-2xl text-base sm:text-lg shadow-xl hover:brightness-110 active:scale-95 transition">▶️ COMEÇAR O JOGO</button>
@@ -940,18 +940,14 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 
           <!-- Abas de Navegação do Apresentador -->
           <div class="flex flex-wrap gap-1.5 bg-black/50 p-1.5 rounded-2xl border border-purple-700/40">
-            <a href="index.html?papel=apresentador" class="px-3 py-2 rounded-xl text-xs font-black text-purple-200 hover:bg-purple-800/50 transition" style="text-decoration:none">
-              ❓ Quiz (P&amp;R)
-            </a>
+            
             <button onclick="switchPresenterTab('music')" id="tab-btn-music" class="px-3 py-2 rounded-xl text-xs font-black text-purple-200 hover:bg-purple-800/50 transition">
               🎵 Qual é a Música
             </button>
             <button onclick="switchPresenterTab('players')" id="tab-btn-players" class="px-3 py-2 rounded-xl text-xs font-black text-purple-200 hover:bg-purple-800/50 transition">
               👥 Jogadores
             </button>
-            <button onclick="switchPresenterTab('bank')" id="tab-btn-bank" class="px-3 py-2 rounded-xl text-xs font-black text-purple-200 hover:bg-purple-800/50 transition">
-              📝 Editar Perguntas
-            </button>
+            
           </div>
           <button onclick="toggleButtonTest(true)" class="px-3 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white hover:bg-emerald-500 transition whitespace-nowrap">
             🧪 Testar Botões
@@ -1006,7 +1002,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
         <!-- =============================================================== -->
         <!-- ABA 1: CONTROLE AO VIVO DO QUIZ (PERGUNTAS E RESPOSTAS)         -->
         <!-- =============================================================== -->
-        <div id="presenter-tab-quiz" class="space-y-4">
+        <div id="presenter-tab-quiz" class="hidden space-y-4" style="display:none">
           <!-- Cola Secreta do Apresentador (Mostra qual opção tem o R!) -->
           <div class="bg-black/60 border border-yellow-500/40 rounded-2xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1293,7 +1289,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
         <!-- =============================================================== -->
         <!-- ABA 4: IMPORTADOR DE PERGUNTAS NO FORMATO (1) ... (R)           -->
         <!-- =============================================================== -->
-        <div id="presenter-tab-bank" class="hidden space-y-4">
+        <div id="presenter-tab-bank" class="hidden space-y-4" style="display:none">
           <div class="bg-purple-950/50 border border-purple-500/40 rounded-2xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
