@@ -733,7 +733,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 09:10</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 10:05</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -1439,8 +1439,12 @@ Prata`;
           const req = snap.val();
           if (!req || !req.seq || req.seq === lastPerguntasPedidoSeq) return;
           lastPerguntasPedidoSeq = req.seq;
-          if (appState.role === 'presenter') return;
           if (!Array.isArray(req.questions)) return;
+          if (appState.role === 'presenter') {
+            appState.questions = req.questions;
+            renderAllUI();
+            return;
+          }
           appState.questions = req.questions;
           appState.roundQuestions = null; // banco mudou: a rodada sorteada não vale mais
           appState.lastQuizRoundIndices = [];
@@ -3831,7 +3835,7 @@ Prata`;
 
       // Faixa no topo do palco: quem apertou o botão (ou de quem é a vez, se foi passado)
       const buzzOverlay = document.getElementById('stage-buzz-overlay');
-      if (appState.buzzedPlayer !== null) {
+      if (appState.buzzedPlayer !== null && (appState.mode === 'quiz' || appState.mode === 'music')) {
         const pObj = appState.players[appState.buzzedPlayer];
         document.getElementById('stage-buzz-avatar').textContent = pObj.avatar;
         document.getElementById('stage-buzz-name').textContent = pObj.name;
@@ -3848,7 +3852,8 @@ Prata`;
       // Flash rápido no meio da tela quando alguém aperta primeiro (some sozinho;
       // a faixa no topo continua até o apresentador julgar)
       const flash = document.getElementById('stage-buzz-flash');
-      if (appState.buzzedPlayer !== null && appState.buzzedPlayer !== lastShownBuzz) {
+      if (appState.buzzedPlayer !== null && appState.buzzedPlayer !== lastShownBuzz &&
+          (appState.mode === 'quiz' || appState.mode === 'music')) {
         lastShownBuzz = appState.buzzedPlayer;
         const pObj = appState.players[appState.buzzedPlayer];
         document.getElementById('stage-flash-avatar').textContent = pObj.avatar;
