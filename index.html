@@ -586,6 +586,13 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 
         <!-- Sorteio da rodada: quantas perguntas entram na partida -->
         <div class="bg-purple-950/60 border border-purple-700/40 rounded-2xl p-4 space-y-2">
+          <span class="text-xs font-bold text-purple-200">🏷️ Tema da rodada:</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="quiz-theme-select" onchange="drawQuizRound(appState.quizRoundSize || 0, this.value)" class="bg-black/70 border border-purple-500 rounded-xl px-3 py-1.5 text-xs font-bold text-yellow-300">
+              <option value="">🎲 Todos os temas (aleatório)</option>
+            </select>
+            <span class="text-[11px] text-purple-300">Escolher o tema já sorteia a rodada nele, com o total abaixo.</span>
+          </div>
           <span class="text-xs font-bold text-purple-200">🎲 Perguntas por rodada:</span>
           <div class="flex flex-wrap items-center gap-2">
             <div class="flex gap-1.5">
@@ -726,7 +733,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <div class="flex flex-wrap items-center gap-3">
             <div class="wl-logo-bg w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 border border-yellow-400/40" title="GAME SHOW"></div>
             <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shrink-0" title="Conectando..."></span>
-            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v22/12 08:10</span>
+            <span class="text-[10px] font-bold text-white/30 select-none" title="Versão do programa na TV — me diz esse número se algo parecer desatualizado">v23/12 09:10</span>
             <span id="stage-mode-badge" class="bg-yellow-500 text-black font-black px-3.5 py-1 rounded-xl text-xs sm:text-sm uppercase tracking-wider">
               ❓ QUIZ DE AUDITÓRIO
             </span>
@@ -1102,7 +1109,8 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
               <div>
                 <h3 class="text-sm sm:text-base font-black text-yellow-300">📝 Colar Lista de Perguntas e Respostas</h3>
                 <p class="text-xs text-purple-200">
-                  Use <code>(1) Pergunta?</code> e coloque <code>(R)</code> na frente da alternativa correta. O sistema esconde o <code>(R)</code> na TV!
+                  Use <code>(1) Pergunta?</code> e coloque <code>(R)</code> na frente da alternativa correta. O sistema esconde o <code>(R)</code> na TV!<br />
+                  Para separar por tema, escreva <code>TEMA: Futebol</code> numa linha antes das perguntas daquele tema (vale até o próximo TEMA). Depois, em ⚙️ Configurações, você escolhe o tema da rodada ou sorteia de todos os temas.
                 </p>
               </div>
               <div class="flex gap-2">
@@ -1229,6 +1237,7 @@ Prata`;
       musicBank: [], // lista de músicas (YouTube) montada pelo apresentador
       musicIndex: -1, // índice da música atual na lista (-1 = nenhuma)
       quizRoundSize: 0, // 0 = todas as perguntas do banco, embaralhadas; >0 = sorteia N
+      quizTheme: '', // '' = todos os temas; senão sorteia só perguntas desse tema
       musicRoundSize: 0, // 0 = todas as músicas da lista, na ordem; >0 = sorteia N
       roundQuestions: null, // perguntas sorteadas da rodada atual (null = banco inteiro)
       lastQuizRoundIndices: [], // índices do banco na última rodada sorteada (o próximo sorteio prefere as demais)
@@ -1494,7 +1503,7 @@ Prata`;
         lastJudge: null, lastScoreEdit: null, turnViaPass: false, countdown: null,
         roundQuestions: null, roundMusic: null, skippedQuiz: [], skippedMusic: [],
         questionRevealed: false, questionJudged: false, songJudged: false,
-        answerPhase: false, isTiebreak: false, tiebreakWinner: null, tiebreakUsed: [] };
+        answerPhase: false, isTiebreak: false, tiebreakWinner: null, tiebreakUsed: [], quizTheme: '' };
       appState = Object.assign({}, appState, padroes, st, { role });
       if (!appState.players) appState.players = { 1: { name: 'Jogador 1', avatar: '🦁', score: 0 }, 2: { name: 'Jogador 2', avatar: '🦈', score: 0 } };
       if (!Array.isArray(appState.questions)) appState.questions = [];
@@ -1583,6 +1592,8 @@ Prata`;
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
       const questions = [];
       let currentQ = null;
+      let currentTheme = '';
+      const themeRegex = /^(?:TEMA\s*:\s*(.*)|#\s+(.+))$/i;
 
       // Expressão regular que detecta início de pergunta: (1), (2), 1., 1), etc.
       const questionStartRegex = /^(?:\(\d+\)|\d+[\.\)\-])\s*(.+)$/;
@@ -1590,6 +1601,11 @@ Prata`;
       const correctTagRegex = /\(\s*R\s*\)/i;
 
       for (const line of lines) {
+        const tMatch = line.match(themeRegex);
+        if (tMatch) {
+          currentTheme = (tMatch[1] !== undefined ? tMatch[1] : tMatch[2]).trim();
+          continue;
+        }
         const qMatch = line.match(questionStartRegex);
         if (qMatch) {
           if (currentQ && currentQ.options.length > 0) {
@@ -1598,7 +1614,8 @@ Prata`;
           currentQ = {
             question: qMatch[1].trim(),
             options: [],
-            correctIndex: 0
+            correctIndex: 0,
+            tema: currentTheme
           };
         } else if (currentQ) {
           const isCorrect = correctTagRegex.test(line);
@@ -1628,7 +1645,10 @@ Prata`;
       try {
         const letters = ['a', 'b', 'c', 'd', 'e'];
         const lines = [];
+        let temaAtual = '';
         (questions || []).forEach((q, i) => {
+          const temaQ = q.tema || '';
+          if (temaQ !== temaAtual) { lines.push('TEMA: ' + temaQ); temaAtual = temaQ; }
           lines.push(`(${i + 1}) ${q.question}`);
           (q.options || []).forEach((opt, j) => {
             lines.push(`${letters[j] || (j + 1)}) ${opt}${j === q.correctIndex ? ' (R)' : ''}`);
@@ -2115,7 +2135,7 @@ Prata`;
           renderAllUI();
           break;
         case 'DRAW_QUIZ_ROUND':
-          drawQuizRound(cmd.size);
+          drawQuizRound(cmd.size, cmd.theme);
           break;
         case 'DRAW_MUSIC_ROUND':
           drawMusicRound(cmd.size);
@@ -2401,9 +2421,11 @@ Prata`;
     }
 
     /* Sorteia N perguntas do banco e começa a rodada pela primeira. */
-    function drawQuizRound(size) {
+    function drawQuizRound(size, theme) {
+      const tema = theme === undefined ? (appState.quizTheme || '') : (theme || '');
       if (appState.role === 'presenter') {
-        sendActionToHost({ type: 'DRAW_QUIZ_ROUND', size });
+        appState.quizTheme = tema;
+        sendActionToHost({ type: 'DRAW_QUIZ_ROUND', size, theme: tema });
         return;
       }
       const bank = Array.isArray(appState.questions) ? appState.questions : [];
@@ -2411,33 +2433,39 @@ Prata`;
         showToast('Cadastre perguntas primeiro na aba Editar Perguntas!', 'error');
         return;
       }
+      const pool = bank.map((_, i) => i).filter(i => !tema || (bank[i].tema || '') === tema);
+      if (!pool.length) {
+        showToast('Nenhuma pergunta do tema "' + tema + '" no banco!', 'error');
+        return;
+      }
       const n = parseInt(size, 10) || 0;
       appState.quizRoundSize = n;
+      appState.quizTheme = tema;
       if (FB.db) FB.db.ref(GS_PATH + '/pedidos/pular').set(null); // rodada nova: pulo antigo não vale
       appState.skippedQuiz = []; // rodada nova: as puladas da anterior não valem
       appState.questionJudged = false;
       if (n <= 0) {
         // "Todas": o banco inteiro, mas embaralhado — as perguntas nunca
         // mais começam sempre da primeira do banco.
-        const picked = shuffleCopy(bank.map((_, i) => i));
+        const picked = shuffleCopy(pool);
         appState.lastQuizRoundIndices = picked.slice();
         appState.roundQuestions = picked.map(i => bank[i]);
         appState.currentQuestionIndex = 0;
-        showToast('🎲 Rodada com todas as perguntas, embaralhadas!', 'success');
+        showToast(tema ? '🎲 Rodada do tema ' + tema + ': ' + pool.length + ' pergunta(s), embaralhadas!' : '🎲 Rodada com todas as perguntas, embaralhadas!', 'success');
       } else {
         // Evita repetir as perguntas da rodada anterior quando houver
         // perguntas novas no banco: sorteia primeiro entre as que não
         // jogaram na última rodada e completa com as demais, se precisar.
         const prev = new Set(Array.isArray(appState.lastQuizRoundIndices) ? appState.lastQuizRoundIndices : []);
-        const freshIdx = shuffleCopy(bank.map((_, i) => i).filter(i => !prev.has(i)));
-        const usedIdx = shuffleCopy(bank.map((_, i) => i).filter(i => prev.has(i)));
-        const take = Math.min(n, bank.length);
+        const freshIdx = shuffleCopy(pool.filter(i => !prev.has(i)));
+        const usedIdx = shuffleCopy(pool.filter(i => prev.has(i)));
+        const take = Math.min(n, pool.length);
         const picked = freshIdx.slice(0, take);
         if (picked.length < take) picked.push(...usedIdx.slice(0, take - picked.length));
         appState.lastQuizRoundIndices = picked.slice();
         appState.roundQuestions = picked.map(i => bank[i]);
         appState.currentQuestionIndex = 0;
-        showToast(`🎲 Rodada sorteada: ${appState.roundQuestions.length} pergunta(s) de ${bank.length}!`, 'success');
+        showToast(`🎲 Rodada sorteada: ${appState.roundQuestions.length} pergunta(s)${tema ? ' do tema ' + tema : ''} de ${pool.length}!`, 'success');
       }
       startOrShowCurrentQuestion();
     }
@@ -3992,7 +4020,17 @@ Prata`;
 
       // 6. Campos "por rodada" do apresentador (sincronizam com o sorteio atual)
       const quizBankCount = document.getElementById('quiz-bank-count');
-      if (quizBankCount) quizBankCount.textContent = `Banco: ${appState.questions.length} pergunta(s) — a rodada sorteia no máximo o total do banco.`;
+      if (quizBankCount) quizBankCount.textContent = `Banco: ${appState.questions.length} pergunta(s) — a rodada sorteia no máximo o total do banco${appState.quizTheme ? ' no tema escolhido' : ''}.`;
+      const themeSelect = document.getElementById('quiz-theme-select');
+      if (themeSelect && document.activeElement !== themeSelect) {
+        const counts = {};
+        (appState.questions || []).forEach((q) => { const t = q.tema || ''; if (t) counts[t] = (counts[t] || 0) + 1; });
+        const themes = Object.keys(counts).sort();
+        const html = '<option value="">🎲 Todos os temas (aleatório)</option>' + themes.map((t) =>
+          '<option value="' + t.replace(/"/g, '&quot;') + '">🏷️ ' + t + ' (' + counts[t] + ')</option>').join('');
+        if (themeSelect.innerHTML !== html) themeSelect.innerHTML = html;
+        themeSelect.value = appState.quizTheme || '';
+      }
       const quizRoundInput = document.getElementById('quiz-round-size');
       if (quizRoundInput && document.activeElement !== quizRoundInput) quizRoundInput.value = appState.quizRoundSize ? String(appState.quizRoundSize) : '';
       const musicRoundInput = document.getElementById('music-round-size');
